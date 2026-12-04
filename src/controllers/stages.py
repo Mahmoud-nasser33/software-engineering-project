@@ -1,6 +1,6 @@
 """StageController (class diagram, Figure 4.2).
 
-Owner: Member C. FR-08 stages.
+Owner: Member C. FR-08 stages, FR-09 WIP limits.
 
 The routes are attached to the boards blueprint (URLs under /boards/...), but
 live in their own file so they do not clash with Member B's board routes in
@@ -36,7 +36,7 @@ def _login_redirect():
     return redirect(url_for("dashboard.home"))
 
 
-# ---------- Board Settings: stages (FR-08) ----------
+# ---------- Board Settings: stages and WIP limits (FR-08, FR-09) ----------
 
 @boards_bp.route("/<int:board_id>/settings")
 def board_settings(board_id):
@@ -54,8 +54,9 @@ def add_stage(board_id):
     if board.is_archived:
         return _read_only(board_id)
     try:
+        wip_limit = _parse_wip_limit(request.form.get("wip_limit"))
         with transaction():
-            stage = Stage.add(board_id, request.form.get("name"))
+            stage = Stage.add(board_id, request.form.get("name"), wip_limit)
             ActivityLog.record(board_id, session["user_id"], "stage_added", f'Added stage "{stage.name}"')
     except ValueError as error:
         return _render_settings(board, membership, error_for="new", error=str(error)), 400
@@ -65,24 +66,36 @@ def add_stage(board_id):
 
 @boards_bp.route("/<int:board_id>/stages/<int:stage_id>", methods=["POST"])
 def update_stage(board_id, stage_id):
-    """renameStage() from one row of the stages table."""
+    """renameStage() and setWipLimit() from one row of the stages table."""
     if "user_id" not in session:
         return _login_redirect()
     board, membership = _load_board(board_id, owner_only=True)
     stage = _stage_on_board(stage_id, board_id)
     if board.is_archived:
         return _read_only(board_id)
-    old_name = stage.name
+    old_name, old_limit = stage.name, stage.wip_limit
     try:
+        wip_limit = _parse_wip_limit(request.form.get("wip_limit"))
         with transaction():
             if (request.form.get("name") or "").strip() != old_name:
                 stage.rename(request.form.get("name"))
                 ActivityLog.record(board_id, session["user_id"], "stage_renamed",
                                    f'Renamed stage "{old_name}" to "{stage.name}"')
+            if wip_limit != old_limit:
+                stage.setWipLimit(wip_limit)
+                shown = wip_limit if wip_limit is not None else "none"
+                ActivityLog.record(board_id, session["user_id"], "wip_limit_changed",
+                                   f'Set the WIP limit of "{stage.name}" to {shown}')
     except ValueError as error:
         return _render_settings(board, membership, error_for=stage_id, error=str(error)), 400
 
-    flash(f'Stage "{stage.name}" saved.', "success")
+    count = stage.taskCount()
+    if wip_limit is not None and count > wip_limit:
+        # UC-09 3b: allowed, but warn the owner
+        flash(f'"{stage.name}" holds {count} tasks, more than its new limit of {wip_limit}. '
+              "The tasks stay, but no task can enter until it is below the limit.", "info")
+    else:
+        flash(f'Stage "{stage.name}" saved.', "success")
     return redirect(url_for("boards.board_settings", board_id=board_id))
 
 
@@ -133,6 +146,16 @@ def _stage_on_board(stage_id, board_id):
     if stage is None or stage.board_id != board_id:
         abort(404)
     return stage
+
+
+def _parse_wip_limit(text):
+    """Form text to a WIP limit: empty means no limit (UC-09)."""
+    text = (text or "").strip()
+    if not text:
+        return None
+    if not text.isdigit() or int(text) == 0:
+        raise ValueError("WIP limit must be a positive whole number, or empty for no limit.")
+    return int(text)
 
 
 def _read_only(board_id):
