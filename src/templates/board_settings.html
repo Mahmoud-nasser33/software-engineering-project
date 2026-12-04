@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {# Board Settings, Owner only (Design Document, Figure 4.3.6).
-   Member C: "Stages" (FR-08). #}
+   Member C: "Stages and WIP limits" (FR-08, FR-09). #}
 {% block title %}Settings · {{ board.name }} · Team Kanban{% endblock %}
 
 {% block content %}
@@ -11,13 +11,15 @@
     {# TODO (B): "General" card: board name, description, template (FR-04) #}
 
     <section class="card stages-card" aria-labelledby="stages-title">
-      <h2 id="stages-title">Stages</h2>
-      <p class="muted">Use the arrows to reorder. The rightmost stage is the completion stage.</p>
+      <h2 id="stages-title">Stages and WIP limits</h2>
+      <p class="muted">Use the arrows to reorder. The rightmost stage is the completion stage.
+        Leave the WIP limit empty for no limit.</p>
 
       <div class="stage-rows" role="table" aria-label="Stages">
         <div class="stage-row stage-row-head" role="row">
           <span role="columnheader">Order</span>
           <span role="columnheader">Stage</span>
+          <span role="columnheader">WIP limit</span>
           <span role="columnheader">Tasks</span>
           <span role="columnheader"><span class="sr-only">Actions</span></span>
         </div>
@@ -43,7 +45,12 @@
                      {% if has_error %}class="field-error"{% endif %}>
               {% if loop.last %}<span class="pill pill-done">✓ Completion</span>{% endif %}
             </span>
-            <span role="cell" class="task-count">
+            <span role="cell">
+              <input form="{{ form_id }}" name="wip_limit" inputmode="numeric" pattern="[0-9]*" placeholder="none"
+                     aria-label="WIP limit of {{ stage.name }}"
+                     value="{{ form.get('wip_limit', '') if has_error else (stage.wip_limit or '') }}">
+            </span>
+            <span role="cell" class="task-count{% if stage.wip_limit and row.count > stage.wip_limit %} over{% endif %}">
               {{ row.count }}
             </span>
             <span role="cell" class="row-actions">
@@ -72,6 +79,11 @@
           <input id="new-stage-name" name="name" maxlength="40" required placeholder="e.g. Review"
                  value="{{ form.get('name', '') if error_for == 'new' else '' }}"
                  {% if error_for == 'new' %}class="field-error"{% endif %}>
+        </div>
+        <div>
+          <label for="new-stage-limit">WIP limit</label>
+          <input id="new-stage-limit" name="wip_limit" inputmode="numeric" pattern="[0-9]*" placeholder="none"
+                 value="{{ form.get('wip_limit', '') if error_for == 'new' else '' }}">
         </div>
         <button class="btn btn-primary">+ Add stage</button>
       </form>

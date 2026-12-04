@@ -1,4 +1,4 @@
-"""Tests for the Board Settings stage routes (FR-08)."""
+"""Tests for the Board Settings stage routes (FR-08, FR-09)."""
 import pytest
 
 from models.stage import Stage
@@ -23,7 +23,7 @@ def test_owner_sees_the_settings_page(client, board):
     login(client, board["owner"])
     response = client.get(f"/boards/{board['id']}/settings")
     assert response.status_code == 200
-    assert b"Stages" in response.data
+    assert b"Stages and WIP limits" in response.data
 
 
 @pytest.mark.parametrize("role", ["member", "viewer"])
@@ -38,29 +38,54 @@ def test_only_the_owner_can_manage_stages(client, board, role):
     assert stage_names(board["id"]) == ["To Do", "Done"]
 
 
-def test_owner_adds_stage_at_the_right_end(client, board):
+def test_owner_adds_stage_with_wip_limit(client, board):
     login(client, board["owner"])
 
-    response = client.post(f"/boards/{board['id']}/stages", data={"name": "Review"})
+    response = client.post(f"/boards/{board['id']}/stages", data={"name": "Review", "wip_limit": "2"})
 
     assert response.status_code == 302
     assert stage_names(board["id"]) == ["To Do", "Done", "Review"]
+    assert Stage.forBoard(board["id"])[-1].wip_limit == 2
     assert log_entries(board["id"])[-1]["action_type"] == "stage_added"
 
 
 def test_duplicate_stage_name_shows_error_under_the_field(client, board):
     login(client, board["owner"])
-    response = client.post(f"/boards/{board['id']}/stages", data={"name": "done"})
+    response = client.post(f"/boards/{board['id']}/stages", data={"name": "done", "wip_limit": ""})
     assert response.status_code == 400
     assert b"already exists" in response.data
     assert stage_names(board["id"]) == ["To Do", "Done"]
 
 
-def test_rename_stage(client, board):
+@pytest.mark.parametrize("bad_limit", ["0", "-1", "abc", "2.5"])
+def test_bad_wip_limit_is_rejected(client, board, bad_limit):
     login(client, board["owner"])
-    client.post(f"/boards/{board['id']}/stages/{board['todo']}", data={"name": "Backlog"})
-    assert stage_names(board["id"]) == ["Backlog", "Done"]
-    assert log_entries(board["id"])[-1]["action_type"] == "stage_renamed"
+    response = client.post(f"/boards/{board['id']}/stages/{board['todo']}",
+                           data={"name": "To Do", "wip_limit": bad_limit})
+    assert response.status_code == 400
+    assert b"positive whole number" in response.data
+    assert Stage.get(board["todo"]).wip_limit is None
+
+
+def test_rename_and_set_limit_together(client, board):
+    login(client, board["owner"])
+    client.post(f"/boards/{board['id']}/stages/{board['todo']}", data={"name": "Backlog", "wip_limit": "5"})
+    stage = Stage.get(board["todo"])
+    assert (stage.name, stage.wip_limit) == ("Backlog", 5)
+    assert [e["action_type"] for e in log_entries(board["id"])] == ["stage_renamed", "wip_limit_changed"]
+
+
+def test_limit_below_task_count_warns_but_keeps_tasks(client, board):
+    for i in range(3):
+        make_task(board["todo"], board["owner"], title=f"Task {i}", position=i)
+    login(client, board["owner"])
+
+    response = client.post(f"/boards/{board['id']}/stages/{board['todo']}",
+                           data={"name": "To Do", "wip_limit": "2"}, follow_redirects=True)
+
+    assert b"more than its new limit of 2" in response.data
+    assert Stage.get(board["todo"]).wip_limit == 2
+    assert Stage.get(board["todo"]).taskCount() == 3
 
 
 def test_reorder_moves_stage_left(client, board):
