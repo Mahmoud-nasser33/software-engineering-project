@@ -1,0 +1,22 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# local data and secrets (the database is rebuilt from src/db/schema.sql)
+*.db
+.env
+
+# uploaded avatars (keep the folder)
+src/static/avatars/*
+!src/static/avatars/.gitkeep
+
+# editors / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
