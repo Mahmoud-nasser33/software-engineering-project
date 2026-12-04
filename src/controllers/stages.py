@@ -1,6 +1,6 @@
-"""StageController (class diagram, Figure 4.2).
+"""StageController (class diagram, Figure 4.2) and the Board View page.
 
-Owner: Member C. FR-08 stages, FR-09 WIP limits.
+Owner: Member C. FR-08 stages, FR-09 WIP limits, FR-13 Board View for moving tasks.
 
 The routes are attached to the boards blueprint (URLs under /boards/...), but
 live in their own file so they do not clash with Member B's board routes in
@@ -14,6 +14,7 @@ from models.activity_log import ActivityLog
 from models.board import Board
 from models.board_membership import BoardMembership
 from models.stage import Stage
+from models.task import Task
 
 
 def _load_board(board_id, owner_only):
@@ -34,6 +35,23 @@ def _login_redirect():
     # TODO (A): replace with the shared @login_required decorator when it is merged
     flash("Please log in to continue.", "error")
     return redirect(url_for("dashboard.home"))
+
+
+# ---------- Board View (FR-13, shows the FR-09 WIP counters) ----------
+
+@boards_bp.route("/<int:board_id>")
+def show_board(board_id):
+    if "user_id" not in session:
+        return _login_redirect()
+    board, membership = _load_board(board_id, owner_only=False)
+    columns = []
+    for stage in Stage.forBoard(board_id):
+        tasks = Task.forStage(stage.stage_id)
+        columns.append({"stage": stage, "tasks": tasks, "count": len(tasks), "full": stage.isFull()})
+    return render_template(
+        "board.html", board=board, membership=membership, columns=columns,
+        can_edit=membership.canEdit() and not board.is_archived,
+    )
 
 
 # ---------- Board Settings: stages and WIP limits (FR-08, FR-09) ----------
