@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{# Board View (Design Document, Figure 4.3.4). Member C: stages, WIP counters, moving tasks (FR-08, FR-09, FR-13). #}
+{% block title %}{{ board.name }} · Team Kanban{% endblock %}
+
+{% block content %}
+  {% set active_tab = "board" %}
+  {% include "_board_header.html" %}
+
+  {# TODO (C, Phase 5): search, filter and sort bar (FR-18) #}
+
+  {% if not columns %}
+    <section class="card empty-board">
+      <h2>This board has no stages yet</h2>
+      {% if membership.role == 'owner' %}
+        <p class="muted">Add the first stage to start placing tasks.</p>
+        <a class="btn btn-primary" href="{{ url_for('boards.board_settings', board_id=board.board_id) }}">Add a stage</a>
+      {% else %}
+        <p class="muted">The Board Owner has not added any stages.</p>
+      {% endif %}
+    </section>
+  {% else %}
+    <div class="board" data-board-id="{{ board.board_id }}">
+      {% for column in columns %}
+        {% set stage = column.stage %}
+        <section class="stage{% if column.full %} is-full{% endif %}" data-stage-id="{{ stage.stage_id }}"
+                 data-stage-name="{{ stage.name }}" aria-label="{{ stage.name }} stage">
+          <header class="stage-head">
+            <h2>{{ stage.name }}</h2>
+            <span class="wip" data-wip title="Tasks in this stage{% if stage.wip_limit %} / WIP limit{% endif %}">
+              {{ column.count }}{% if stage.wip_limit %}/{{ stage.wip_limit }}{% endif %}
+            </span>
+          </header>
+          {% if loop.last %}<p class="stage-note done">✓ Completion stage</p>{% endif %}
+          <p class="stage-note full" data-full-note {% if not column.full %}hidden{% endif %}>WIP limit reached</p>
+
+          {# TODO (B): "+ Add task" button for Team Members and the Owner (FR-10) #}
+
+          <ol class="cards" data-dropzone>
+            {% for task in column.tasks %}
+              <li class="task-card{% if task.is_blocked %} is-blocked{% endif %}" data-task-id="{{ task.task_id }}"
+                  data-move-url="{{ url_for('tasks.move_task', task_id=task.task_id) }}"
+                  {% if can_edit %}draggable="true"{% endif %}>
+                <p class="task-title">{{ task.title }}</p>
+                {% if task.is_blocked %}
+                  <p class="blocked-reason">⛔ Blocked · {{ task.blocked_reason }}</p>
+                {% endif %}
+                <div class="task-meta">
+                  <span class="priority priority-{{ task.priority | lower }}">{{ task.priority }}</span>
+                  {# TODO (D): due date, Stale tag and assignee avatar (FR-12, FR-14) #}
+                </div>
+
+                {% if can_edit %}
+                  <details class="move-menu">
+                    <summary>Move to…</summary>
+                    <form method="post" action="{{ url_for('tasks.move_task', task_id=task.task_id) }}">
+                      {% for option in columns %}
+                        {% set current = option.stage.stage_id == stage.stage_id %}
+                        <button type="submit" name="stage_id" value="{{ option.stage.stage_id }}"
+                                {% if current or option.full %}disabled{% endif %}>
+                          <span>{{ option.stage.name }}</span>
+                          <small>{% if current %}current{% elif option.full %}full {{ option.count }}/{{ option.stage.wip_limit }}{% endif %}</small>
+                        </button>
+                      {% endfor %}
+                    </form>
+                  </details>
+                {% endif %}
+              </li>
+            {% endfor %}
+          </ol>
+          <p class="empty-hint" data-empty-hint {% if column.tasks %}hidden{% endif %}>No tasks</p>
+        </section>
+      {% endfor %}
+    </div>
+  {% endif %}
+
+  <div class="toast" role="alert" data-toast hidden>
+    <span data-toast-text></span>
+    <button type="button" class="toast-close" data-toast-close>Dismiss</button>
+  </div>
+{% endblock %}
+
+{% block scripts %}
+  {% if can_edit and columns %}
+    <script src="{{ url_for('static', filename='js/board.js') }}" defer></script>
+  {% endif %}
+{% endblock %}
