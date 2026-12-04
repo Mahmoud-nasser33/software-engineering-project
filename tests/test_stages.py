@@ -1,4 +1,4 @@
-"""Unit tests for the Stage model: FR-08 (customisable stages)."""
+"""Unit tests for the Stage model: FR-08 (customisable stages) and FR-09 (WIP limits)."""
 import pytest
 
 from models.stage import Stage
@@ -115,3 +115,47 @@ def test_last_stage_of_a_board_cannot_be_deleted(board):
     with pytest.raises(ValueError, match="at least one stage"):
         only.delete()
     assert names(board["id"]) == ["To Do"]
+
+
+# ---------- FR-09: WIP limits ----------
+
+def test_stage_without_limit_is_never_full(board):
+    stage = Stage.add(board["id"], "To Do")
+    for i in range(5):
+        make_task(stage.stage_id, board["owner"], title=f"Task {i}", position=i)
+    assert stage.taskCount() == 5
+    assert stage.isFull() is False
+
+
+def test_stage_is_full_when_count_reaches_the_limit(board):
+    stage = Stage.add(board["id"], "Review", wip_limit=2)
+    make_task(stage.stage_id, board["owner"], position=1)
+    assert stage.isFull() is False
+    make_task(stage.stage_id, board["owner"], position=2)
+    assert stage.taskCount() == 2
+    assert stage.isFull() is True
+
+
+def test_set_and_clear_wip_limit(board):
+    stage = Stage.add(board["id"], "Review")
+    stage.setWipLimit(3)
+    assert Stage.get(stage.stage_id).wip_limit == 3
+    stage.setWipLimit(None)
+    assert Stage.get(stage.stage_id).wip_limit is None
+
+
+@pytest.mark.parametrize("bad_limit", [0, -2, 2.5, "3", True])
+def test_wip_limit_must_be_a_positive_whole_number(board, bad_limit):
+    stage = Stage.add(board["id"], "Review", wip_limit=4)
+    with pytest.raises(ValueError, match="positive whole number"):
+        stage.setWipLimit(bad_limit)
+    assert Stage.get(stage.stage_id).wip_limit == 4
+
+
+def test_limit_below_current_count_is_saved_and_tasks_stay(board):
+    stage = Stage.add(board["id"], "Review")
+    for i in range(3):
+        make_task(stage.stage_id, board["owner"], position=i)
+    stage.setWipLimit(2)                      # UC-09 3b: warning only, tasks stay
+    assert stage.taskCount() == 3
+    assert stage.isFull() is True
