@@ -1,0 +1,149 @@
+"""StageController (class diagram, Figure 4.2).
+
+Owner: Member C. FR-08 stages.
+
+The routes are attached to the boards blueprint (URLs under /boards/...), but
+live in their own file so they do not clash with Member B's board routes in
+boards.py.
+"""
+from flask import abort, flash, redirect, render_template, request, session, url_for
+
+from controllers.boards import boards_bp
+from db import transaction
+from models.activity_log import ActivityLog
+from models.board import Board
+from models.board_membership import BoardMembership
+from models.stage import Stage
+
+
+def _load_board(board_id, owner_only):
+    """Check login and the user's role on the board (server side, NFR-02).
+
+    Returns (board, membership); stops the request with 403/404 when not allowed.
+    """
+    board = Board.get(board_id)
+    if board is None:
+        abort(404)
+    membership = BoardMembership.find(board_id, session["user_id"])
+    if membership is None or (owner_only and not membership.isOwner()):
+        abort(403)
+    return board, membership
+
+
+def _login_redirect():
+    # TODO (A): replace with the shared @login_required decorator when it is merged
+    flash("Please log in to continue.", "error")
+    return redirect(url_for("dashboard.home"))
+
+
+# ---------- Board Settings: stages (FR-08) ----------
+
+@boards_bp.route("/<int:board_id>/settings")
+def board_settings(board_id):
+    if "user_id" not in session:
+        return _login_redirect()
+    board, membership = _load_board(board_id, owner_only=True)
+    return _render_settings(board, membership)
+
+
+@boards_bp.route("/<int:board_id>/stages", methods=["POST"])
+def add_stage(board_id):
+    if "user_id" not in session:
+        return _login_redirect()
+    board, membership = _load_board(board_id, owner_only=True)
+    if board.is_archived:
+        return _read_only(board_id)
+    try:
+        with transaction():
+            stage = Stage.add(board_id, request.form.get("name"))
+            ActivityLog.record(board_id, session["user_id"], "stage_added", f'Added stage "{stage.name}"')
+    except ValueError as error:
+        return _render_settings(board, membership, error_for="new", error=str(error)), 400
+    flash(f'Stage "{stage.name}" added.', "success")
+    return redirect(url_for("boards.board_settings", board_id=board_id))
+
+
+@boards_bp.route("/<int:board_id>/stages/<int:stage_id>", methods=["POST"])
+def update_stage(board_id, stage_id):
+    """renameStage() from one row of the stages table."""
+    if "user_id" not in session:
+        return _login_redirect()
+    board, membership = _load_board(board_id, owner_only=True)
+    stage = _stage_on_board(stage_id, board_id)
+    if board.is_archived:
+        return _read_only(board_id)
+    old_name = stage.name
+    try:
+        with transaction():
+            if (request.form.get("name") or "").strip() != old_name:
+                stage.rename(request.form.get("name"))
+                ActivityLog.record(board_id, session["user_id"], "stage_renamed",
+                                   f'Renamed stage "{old_name}" to "{stage.name}"')
+    except ValueError as error:
+        return _render_settings(board, membership, error_for=stage_id, error=str(error)), 400
+
+    flash(f'Stage "{stage.name}" saved.', "success")
+    return redirect(url_for("boards.board_settings", board_id=board_id))
+
+
+@boards_bp.route("/<int:board_id>/stages/<int:stage_id>/move", methods=["POST"])
+def reorder_stage(board_id, stage_id):
+    """reorderStage(): moves a stage one place left (up) or right (down)."""
+    if "user_id" not in session:
+        return _login_redirect()
+    board, _membership = _load_board(board_id, owner_only=True)
+    stage = _stage_on_board(stage_id, board_id)
+    if board.is_archived:
+        return _read_only(board_id)
+
+    order = [s.stage_id for s in Stage.forBoard(board_id)]
+    index = order.index(stage_id)
+    step = -1 if request.form.get("direction") == "up" else 1
+    if 0 <= index + step < len(order):
+        order[index], order[index + step] = order[index + step], order[index]
+        with transaction():
+            Stage.reorder(board_id, order)
+            ActivityLog.record(board_id, session["user_id"], "stage_reordered",
+                               f'Moved stage "{stage.name}" {"left" if step < 0 else "right"}')
+    return redirect(url_for("boards.board_settings", board_id=board_id))
+
+
+@boards_bp.route("/<int:board_id>/stages/<int:stage_id>/delete", methods=["POST"])
+def delete_stage(board_id, stage_id):
+    if "user_id" not in session:
+        return _login_redirect()
+    board, membership = _load_board(board_id, owner_only=True)
+    stage = _stage_on_board(stage_id, board_id)
+    if board.is_archived:
+        return _read_only(board_id)
+    try:
+        with transaction():
+            stage.delete()
+            ActivityLog.record(board_id, session["user_id"], "stage_deleted", f'Deleted stage "{stage.name}"')
+    except ValueError as error:
+        return _render_settings(board, membership, error_for=stage_id, error=str(error)), 400
+    flash(f'Stage "{stage.name}" deleted.', "success")
+    return redirect(url_for("boards.board_settings", board_id=board_id))
+
+
+# ---------- helpers ----------
+
+def _stage_on_board(stage_id, board_id):
+    stage = Stage.get(stage_id)
+    if stage is None or stage.board_id != board_id:
+        abort(404)
+    return stage
+
+
+def _read_only(board_id):
+    flash("This board is archived and read-only.", "error")
+    return redirect(url_for("boards.board_settings", board_id=board_id))
+
+
+def _render_settings(board, membership, error_for=None, error=None):
+    stages = Stage.forBoard(board.board_id)
+    rows = [{"stage": s, "count": s.taskCount()} for s in stages]
+    return render_template(
+        "board_settings.html", board=board, membership=membership, rows=rows,
+        error_for=error_for, error=error, form=request.form,
+    )

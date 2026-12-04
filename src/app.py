@@ -14,6 +14,7 @@ from controllers.auth import auth_bp
 from controllers.boards import boards_bp
 from controllers.dashboard import dashboard_bp
 from controllers.tasks import tasks_bp
+from controllers import stages  # noqa: F401  attaches the stage and Board View routes to boards_bp
 
 
 def create_app(config_class=Config):
