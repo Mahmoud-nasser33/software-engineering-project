@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{# Board Settings, Owner only (Design Document, Figure 4.3.6).
+   Member C: "Stages and WIP limits" (FR-08, FR-09). #}
+{% block title %}Settings · {{ board.name }} · Team Kanban{% endblock %}
+
+{% block content %}
+  {% set active_tab = "settings" %}
+  {% include "_board_header.html" %}
+
+  <div class="settings-grid">
+    {# TODO (B): "General" card: board name, description, template (FR-04) #}
+
+    <section class="card stages-card" aria-labelledby="stages-title">
+      <h2 id="stages-title">Stages and WIP limits</h2>
+      <p class="muted">Use the arrows to reorder. The rightmost stage is the completion stage.
+        Leave the WIP limit empty for no limit.</p>
+
+      <div class="stage-rows" role="table" aria-label="Stages">
+        <div class="stage-row stage-row-head" role="row">
+          <span role="columnheader">Order</span>
+          <span role="columnheader">Stage</span>
+          <span role="columnheader">WIP limit</span>
+          <span role="columnheader">Tasks</span>
+          <span role="columnheader"><span class="sr-only">Actions</span></span>
+        </div>
+
+        {% for row in rows %}
+          {% set stage = row.stage %}
+          {% set has_error = error_for == stage.stage_id %}
+          {% set form_id = "stage-form-" ~ stage.stage_id %}
+          <div class="stage-row{% if has_error %} has-error{% endif %}" role="row">
+            <span class="order-buttons" role="cell">
+              <form method="post" action="{{ url_for('boards.reorder_stage', board_id=board.board_id, stage_id=stage.stage_id) }}">
+                <button class="icon-btn" name="direction" value="up" {% if loop.first %}disabled{% endif %}
+                        aria-label="Move {{ stage.name }} left">&larr;</button>
+                <button class="icon-btn" name="direction" value="down" {% if loop.last %}disabled{% endif %}
+                        aria-label="Move {{ stage.name }} right">&rarr;</button>
+              </form>
+            </span>
+            <span role="cell" class="stage-name-cell">
+              <form id="{{ form_id }}" method="post"
+                    action="{{ url_for('boards.update_stage', board_id=board.board_id, stage_id=stage.stage_id) }}"></form>
+              <input form="{{ form_id }}" name="name" maxlength="40" required aria-label="Name of stage {{ loop.index }}"
+                     value="{{ form.get('name') if has_error else stage.name }}"
+                     {% if has_error %}class="field-error"{% endif %}>
+              {% if loop.last %}<span class="pill pill-done">✓ Completion</span>{% endif %}
+            </span>
+            <span role="cell">
+              <input form="{{ form_id }}" name="wip_limit" inputmode="numeric" pattern="[0-9]*" placeholder="none"
+                     aria-label="WIP limit of {{ stage.name }}"
+                     value="{{ form.get('wip_limit', '') if has_error else (stage.wip_limit or '') }}">
+            </span>
+            <span role="cell" class="task-count{% if stage.wip_limit and row.count > stage.wip_limit %} over{% endif %}">
+              {{ row.count }}
+            </span>
+            <span role="cell" class="row-actions">
+              <button form="{{ form_id }}" class="btn btn-secondary">Save</button>
+              <form method="post" action="{{ url_for('boards.delete_stage', board_id=board.board_id, stage_id=stage.stage_id) }}"
+                    data-confirm="Delete the stage “{{ stage.name }}”?" onsubmit="return confirm(this.dataset.confirm);">
+                {% if row.count %}
+                  <button class="btn btn-danger" disabled title="Move its {{ row.count }} task{{ 's' if row.count != 1 }} out first">Delete</button>
+                {% elif rows | length == 1 %}
+                  <button class="btn btn-danger" disabled title="A board must keep at least one stage">Delete</button>
+                {% else %}
+                  <button class="btn btn-danger">Delete</button>
+                {% endif %}
+              </form>
+            </span>
+          </div>
+          {% if has_error %}<p class="error-text row-error" role="alert">{{ error }}</p>{% endif %}
+        {% else %}
+          <p class="muted empty-stages">No stages yet. Add the first one below.</p>
+        {% endfor %}
+      </div>
+
+      <form class="add-stage" method="post" action="{{ url_for('boards.add_stage', board_id=board.board_id) }}">
+        <div>
+          <label for="new-stage-name">New stage</label>
+          <input id="new-stage-name" name="name" maxlength="40" required placeholder="e.g. Review"
+                 value="{{ form.get('name', '') if error_for == 'new' else '' }}"
+                 {% if error_for == 'new' %}class="field-error"{% endif %}>
+        </div>
+        <div>
+          <label for="new-stage-limit">WIP limit</label>
+          <input id="new-stage-limit" name="wip_limit" inputmode="numeric" pattern="[0-9]*" placeholder="none"
+                 value="{{ form.get('wip_limit', '') if error_for == 'new' else '' }}">
+        </div>
+        <button class="btn btn-primary">+ Add stage</button>
+      </form>
+      {% if error_for == 'new' %}<p class="error-text" role="alert">{{ error }}</p>{% endif %}
+    </section>
+
+    {# TODO (D): "Card aging" card: stale threshold, 2 to 30 days (FR-14) #}
+    {# TODO (B): "Danger zone" card: archive / delete board (FR-04) #}
+  </div>
+{% endblock %}
