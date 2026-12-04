@@ -1,0 +1,113 @@
+/* Team Kanban: shared styles. Colours and sizes follow the UI style guide
+   (Design Document, Figure 4.3.1). Use these variables instead of raw colours. */
+
+:root {
+  --brand: #4F46E5;        /* primary buttons, links, active tab */
+  --brand-dark: #4338CA;
+  --brand-50: #EEF2FF;     /* selected / highlighted items */
+  --ink: #0F172A;          /* headings and main text */
+  --ink-2: #334155;
+  --muted: #64748B;        /* secondary text, hints */
+  --faint: #94A3B8;
+  --line: #E2E8F0;
+  --line-2: #CBD5E1;
+  --canvas: #F5F7FB;       /* page background */
+  --column: #EDF0F6;       /* stage column background */
+
+  /* status colours: always the same meaning */
+  --red: #DC2626;          /* blocked, overdue, full stage, errors */
+  --red-50: #FEF2F2;
+  --amber: #B45309;        /* due within 24 hours */
+  --amber-50: #FFFBEB;
+  --green: #047857;        /* done, success */
+  --green-50: #ECFDF5;
+
+  --radius: 12px;
+  --shadow: 0 1px 3px rgba(15, 23, 42, 0.10);
+  --font: "Segoe UI", Inter, Arial, sans-serif;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: var(--font);
+  font-size: 14px;
+  color: var(--ink);
+  background: var(--canvas);
+}
+
+a { color: var(--brand); text-decoration: none; }
+a:hover { text-decoration: underline; }
+
+h1 { font-size: 22px; font-weight: 600; margin: 0 0 8px; }
+h2 { font-size: 15px; font-weight: 600; margin: 0 0 8px; }
+.muted { color: var(--muted); }
+
+/* ---------- app bar ---------- */
+.appbar {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  height: 56px;
+  padding: 0 24px;
+  background: #fff;
+  border-bottom: 1px solid var(--line);
+}
+.brand { display: flex; align-items: center; gap: 9px; font-size: 16px; color: var(--ink); }
+.brand b { color: var(--brand); }
+.brand:hover { text-decoration: none; }
+.brand-mark {
+  display: inline-flex; gap: 2px; align-items: flex-start;
+  width: 28px; height: 28px; padding: 6px 5px; border-radius: 7px; background: var(--brand);
+}
+.brand-mark i { display: block; width: 5px; border-radius: 2px; background: #fff; }
+.brand-mark i:nth-child(1) { height: 16px; }
+.brand-mark i:nth-child(2) { height: 11px; }
+.brand-mark i:nth-child(3) { height: 7px; }
+.appbar-nav { display: flex; gap: 6px; flex: 1; }
+.appbar-nav a { padding: 6px 12px; border-radius: 8px; color: var(--ink-2); }
+.appbar-nav a.active, .appbar-nav a:hover { background: var(--brand-50); color: var(--brand-dark); text-decoration: none; }
+
+/* ---------- layout ---------- */
+.page { max-width: 1200px; margin: 0 auto; padding: 24px; }
+.card {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 18px;
+}
+
+/* ---------- buttons ---------- */
+.btn {
+  display: inline-block; padding: 8px 14px; border-radius: 8px; border: 1px solid transparent;
+  font: 600 13px var(--font); cursor: pointer;
+}
+.btn:hover { text-decoration: none; }
+.btn-primary { background: var(--brand); color: #fff; }
+.btn-secondary { background: #fff; border-color: var(--line-2); color: var(--ink-2); }
+.btn-danger { background: #fff; border-color: #FECACA; color: var(--red); }
+.btn[disabled] { background: #F1F5F9; color: var(--faint); cursor: not-allowed; }
+
+/* ---------- forms ---------- */
+label { display: block; font-weight: 600; font-size: 12px; color: var(--ink-2); margin-bottom: 4px; }
+input, select, textarea {
+  width: 100%; padding: 8px 12px; border: 1px solid var(--line-2); border-radius: 8px;
+  font: 13px var(--font); color: var(--ink); background: #fff;
+}
+input:focus, select:focus, textarea:focus { outline: 3px solid #E0E7FF; border-color: var(--brand); }
+.field-error { border-color: var(--red); }
+.error-text { color: var(--red); font-size: 12px; margin-top: 4px; }
+
+/* ---------- messages ---------- */
+.alert { padding: 10px 14px; border-radius: 8px; margin-bottom: 16px; border: 1px solid; }
+.alert-error { background: var(--red-50); border-color: #FEE2E2; color: var(--red); }
+.alert-success { background: var(--green-50); border-color: #D1FAE5; color: var(--green); }
+.alert-info { background: var(--brand-50); border-color: #C7D2FE; color: var(--brand-dark); }
+
+/* ---------- small screens (NFR-03: usable from 360 px) ---------- */
+@media (max-width: 640px) {
+  .appbar { gap: 12px; padding: 0 12px; }
+  .page { padding: 12px; }
+}
