@@ -1,4 +1,4 @@
-"""Stage model (stages table). FR-08 (FR-09 WIP limit comes next).
+"""Stage model (stages table). FR-08, FR-09.
 
 Owner: Member C
 
@@ -37,27 +37,28 @@ class Stage(Model):
         ).fetchone()[0]
 
     def isFull(self):
-        """Returns: bool: wip_limit is set and taskCount() >= wip_limit (FR-09, next step)."""
-        raise NotImplementedError("Stage.isFull")
+        """Returns: bool: wip_limit is set and taskCount() >= wip_limit (FR-09).
 
-    def setWipLimit(self, n):
-        """Returns: None; n is None (no limit) or a positive int (FR-09, next step)."""
-        raise NotImplementedError("Stage.setWipLimit")
+        To make the check safe when two users act at once, call it inside
+        db.transaction(immediate=True) together with the write it protects.
+        """
+        return self.wip_limit is not None and self.taskCount() >= self.wip_limit
 
     # ---------- FR-08: add, rename, reorder, delete ----------
 
     @classmethod
-    def add(cls, board_id, name):
+    def add(cls, board_id, name, wip_limit=None):
         """Returns: new Stage, placed at the right end of the board."""
         name = cls._clean_name(name)
         cls._check_unique(board_id, name)
+        cls._check_wip_limit(wip_limit)
         conn = get_db()
         position = conn.execute(
             "SELECT COALESCE(MAX(position), 0) + 1 FROM stages WHERE board_id = ?", (board_id,)
         ).fetchone()[0]
         stage_id = conn.execute(
-            "INSERT INTO stages (board_id, name, position) VALUES (?, ?, ?)",
-            (board_id, name, position),
+            "INSERT INTO stages (board_id, name, position, wip_limit) VALUES (?, ?, ?, ?)",
+            (board_id, name, position, wip_limit),
         ).lastrowid
         return cls.get(stage_id)
 
@@ -88,6 +89,18 @@ class Stage(Model):
             raise ValueError("A board must keep at least one stage.")
         get_db().execute("DELETE FROM stages WHERE stage_id = ?", (self.stage_id,))
 
+    # ---------- FR-09: WIP limit ----------
+
+    def setWipLimit(self, n):
+        """Returns: None; n is None (no limit) or a positive int.
+
+        A limit below the current task count is allowed: the tasks stay and the
+        stage simply counts as full (UC-09, 3b). The controller shows the warning.
+        """
+        self._check_wip_limit(n)
+        get_db().execute("UPDATE stages SET wip_limit = ? WHERE stage_id = ?", (n, self.stage_id))
+        self.wip_limit = n
+
     # ---------- validation helpers ----------
 
     @staticmethod
@@ -107,3 +120,10 @@ class Stage(Model):
         ).fetchone()
         if taken:
             raise ValueError(f'A stage named "{name}" already exists on this board.')
+
+    @staticmethod
+    def _check_wip_limit(n):
+        if n is None:
+            return
+        if isinstance(n, bool) or not isinstance(n, int) or n <= 0:
+            raise ValueError("WIP limit must be a positive whole number, or empty for no limit.")
