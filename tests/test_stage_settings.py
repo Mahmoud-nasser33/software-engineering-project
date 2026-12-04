@@ -1,4 +1,4 @@
-"""Tests for the Board Settings stage routes (FR-08, FR-09)."""
+"""Tests for the Board Settings stage routes and the Board View page (FR-08, FR-09)."""
 import pytest
 
 from models.stage import Stage
@@ -102,3 +102,32 @@ def test_stage_with_tasks_is_not_deleted(client, board):
     assert response.status_code == 400
     assert b"Move its 1 task out first" in response.data
     assert stage_names(board["id"]) == ["To Do", "Done"]
+
+
+def test_board_view_shows_stages_wip_counter_and_completion_stage(client, board):
+    review = make_stage(board["id"], "Review", 2, wip_limit=1)
+    make_stage(board["id"], "Closed", 4)
+    make_task(review, board["owner"], title="Profile page")
+    login(client, board["owner"])
+
+    page = client.get(f"/boards/{board['id']}").get_data(as_text=True)
+
+    assert "Profile page" in page
+    assert "1/1" in page                                 # WIP counter
+    assert "WIP limit reached" in page
+    assert page.index("Closed") > page.index("Done")     # rightmost stage
+    assert page.count("Completion stage") == 1
+
+
+def test_viewer_sees_board_without_move_controls(client, board):
+    make_task(board["todo"], board["owner"])
+    viewer = make_user("Aya Salem")
+    add_member(board["id"], viewer, "viewer")
+    login(client, viewer)
+
+    page = client.get(f"/boards/{board['id']}").get_data(as_text=True)
+
+    assert "Fix login bug" in page
+    assert "Move to" not in page
+    assert 'draggable="true"' not in page
+    assert client.get(f"/boards/{board['id']}/settings").status_code == 403
