@@ -10,7 +10,9 @@
   <nav class="tabs" aria-label="Board sections">
     <a href="{{ url_for('boards.show_board', board_id=board.board_id) }}"
        {% if active_tab == 'board' %}class="active" aria-current="page"{% endif %}>Board</a>
-    {# TODO (B): Members tab (FR-06, FR-07) and Activity log tab (FR-19) #}
+    {# TODO (B, Phase 5): Members tab (FR-06, FR-07) #}
+    <a href="{{ url_for('boards.activity_log', board_id=board.board_id) }}"
+       {% if active_tab == 'activity' %}class="active" aria-current="page"{% endif %}>Activity log</a>
     {% if membership.role == 'owner' %}
       <a href="{{ url_for('boards.board_settings', board_id=board.board_id) }}"
          {% if active_tab == 'settings' %}class="active" aria-current="page"{% endif %}>Settings</a>
