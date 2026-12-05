@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}Team Kanban{% endblock %}</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/auth.css') }}">
   {% block head %}{% endblock %}
 </head>
 <body>
@@ -20,7 +21,15 @@
       {% endif %}
     </nav>
     <div class="appbar-user">
-      {# TODO (A): user name + Log out when logged in, Log in / Create account otherwise (FR-01) #}
+      {% if session.get('user_id') %}
+        <a class="user-name" href="{{ url_for('auth.profile') }}">{{ session.get('user_name') }}</a>
+        <form method="post" action="{{ url_for('auth.logout') }}">
+          <button class="btn btn-secondary" type="submit">Log out</button>
+        </form>
+      {% else %}
+        <a href="{{ url_for('auth.login') }}">Log in</a>
+        <a class="btn btn-primary" href="{{ url_for('auth.register') }}">Create account</a>
+      {% endif %}
     </div>
   </header>
 
