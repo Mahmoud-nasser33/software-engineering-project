@@ -53,7 +53,12 @@
                     <span class="due-date{% if overdue %} due-overdue{% elif due_soon %} due-soon{% endif %}" title="Due date">📅 {{ task.due_date }}{% if overdue %} · Overdue{% elif due_soon %} · Due soon{% endif %}</span>
                   {% endif %}
                   {% if stale %}<span class="stale-tag">Stale</span>{% endif %}
-                  {# TODO (D): assignee avatar (FR-12) #}
+                                    {% set assignee = task.assignee() %}
+                  {% if assignee %}
+                    <span class="assignee" title="Assigned to {{ assignee.name }}">
+                      {% if assignee.avatar %}<img src="{{ url_for('static', filename='avatars/' ~ assignee.avatar) }}" alt="{{ assignee.name }}">{% else %}{{ assignee.name[:1] | upper }}{% endif %}
+                    </span>
+                  {% endif %}
                 </div>
 
                 {% if can_edit %}
