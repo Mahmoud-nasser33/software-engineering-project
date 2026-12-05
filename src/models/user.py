@@ -61,19 +61,30 @@ class User(Model):
         """Returns: bool."""
         return check_password_hash(self.password_hash, password or "")
 
-    def changePassword(self, old, new):
-        """Returns: None; raises ValueError if old is wrong or new is too short."""
-        if not self.checkPassword(old):
-            raise ValueError("Current password is wrong.")
-        if len(new or "") < MIN_PASSWORD_LENGTH:
-            raise ValueError("Password must be at least 8 characters.")
-
+    def _save_password(self, new):
         new_hash = generate_password_hash(new)
         db = get_db()
         db.execute("UPDATE users SET password_hash = ? WHERE user_id = ?",
                    (new_hash, self.user_id))
         db.commit()
         self.password_hash = new_hash
+
+    def changePassword(self, old, new):
+        """Returns: None; raises ValueError if old is wrong or new is too short."""
+        if not self.checkPassword(old):
+            raise ValueError("Current password is wrong.")
+        if len(new or "") < MIN_PASSWORD_LENGTH:
+            raise ValueError("Password must be at least 8 characters.")
+        self._save_password(new)
+
+    def resetPassword(self, new):
+        """Set a new password without the old one (FR-02 reset link).
+
+        Returns: None; raises ValueError if new is too short.
+        """
+        if len(new or "") < MIN_PASSWORD_LENGTH:
+            raise ValueError("Password must be at least 8 characters.")
+        self._save_password(new)
 
     def updateProfile(self, name, avatar=None):
         """Returns: None; raises ValueError if the name is empty.
