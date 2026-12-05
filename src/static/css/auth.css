@@ -1,0 +1,10 @@
+/* FR-01: register / log in pages and the user area of the app bar (jana) */
+.auth-card { max-width: 420px; margin: 32px auto; }
+.auth-card form { display: grid; gap: 14px; margin-top: 16px; }
+.auth-card .btn { width: 100%; padding: 10px 14px; }
+.auth-switch { text-align: center; margin: 16px 0 0; }
+.hint { margin: 4px 0 0; font-size: 12px; color: var(--muted); }
+
+.appbar-user { display: flex; align-items: center; gap: 12px; }
+.appbar-user form { margin: 0; }
+.user-name { font-weight: 600; color: var(--ink-2); }
