@@ -80,19 +80,14 @@ class Task(Model):
         ).fetchone()
         for column in fresh.keys():
             setattr(self, column, fresh[column])
+
     def assignee(self):
         """Returns: the assigned User, or None (D, FR-12)."""
         if getattr(self, "assignee_id", None) is None:
             return None
         from models.user import User
         return User.get(self.assignee_id)
-    def assignee(self):
-        """Returns: the assigned User, or None (D, FR-12)."""
-        if getattr(self, "assignee_id", None) is None:
-            return None
-        from models.user import User
-        return User.get(self.assignee_id)
-    
+
     def block(self, reason):
         """Returns: None (D, FR-11)."""
         raise NotImplementedError("Task.block")
@@ -141,4 +136,3 @@ class Task(Model):
         last = datetime.fromisoformat(str(last))
         now = now or datetime.utcnow()  # the database stores CURRENT_TIMESTAMP in UTC
         return (now - last) >= timedelta(days=stale_after_days)
-    

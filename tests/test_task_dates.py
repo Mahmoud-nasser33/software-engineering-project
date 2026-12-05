@@ -84,4 +84,3 @@ def test_tasks_in_the_completion_stage_are_never_overdue_or_stale(board):
     assert task.isOverdue(now=now) is False
     assert task.isDueSoon(now=now) is False
     assert task.isStale(5, now=now) is False
-    
