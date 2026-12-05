@@ -17,6 +17,7 @@
     <nav class="appbar-nav">
       {% if session.get('user_id') %}
         <a href="{{ url_for('dashboard.home') }}">Dashboard</a>
+        <a href="{{ url_for('boards.list_boards') }}">Boards</a>
         {# TODO: Invitations (FR-06), FAQ, Admin for admins only (FR-21) #}
       {% endif %}
     </nav>
