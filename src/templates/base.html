@@ -22,7 +22,7 @@
     </nav>
     <div class="appbar-user">
       {% if session.get('user_id') %}
-        <span class="user-name">{{ session.get('user_name') }}</span>
+        <a class="user-name" href="{{ url_for('auth.profile') }}">{{ session.get('user_name') }}</a>
         <form method="post" action="{{ url_for('auth.logout') }}">
           <button class="btn btn-secondary" type="submit">Log out</button>
         </form>
