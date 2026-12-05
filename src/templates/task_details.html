@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{# Task panel. Member D: FR-11 edit, Block, delete; FR-12 assignee; FR-14 due date. #}
+{% block title %}{{ task.title }} · {{ board.name }}{% endblock %}
+
+{% block content %}
+  {% set active_tab = "board" %}
+  {% include "_board_header.html" %}
+
+  <section class="card task-panel">
+    <p class="muted">
+      <a href="{{ url_for('boards.show_board', board_id=board.board_id) }}">← Back to the board</a>
+      · Stage: {{ stage.name }}
+    </p>
+    <h2>{{ task.title }}</h2>
+    {% if task.is_blocked %}<p class="blocked-reason">⛔ Blocked · {{ task.blocked_reason }}</p>{% endif %}
+    {% if overdue %}<p class="due-overdue">Overdue since {{ task.due_date }}</p>
+    {% elif due_soon %}<p class="due-soon">Due soon: {{ task.due_date }}</p>{% endif %}
+
+    <form method="post" action="{{ url_for('tasks.edit_task', task_id=task.task_id) }}">
+      <fieldset {% if not can_edit %}disabled{% endif %}>
+        <input type="hidden" name="updated_at" value="{{ task.updated_at }}">
+        <label>Title
+          <input type="text" name="title" value="{{ task.title }}" maxlength="100" required>
+        </label>
+        <label>Description
+          <textarea name="description" rows="4">{{ task.description or '' }}</textarea>
+        </label>
+        <label>Priority
+          <select name="priority">
+            {% for level in ['Low', 'Medium', 'High'] %}
+              <option value="{{ level }}" {% if task.priority == level %}selected{% endif %}>{{ level }}</option>
+            {% endfor %}
+          </select>
+        </label>
+        <label>Due date (a past date is saved with a warning)
+          <input type="date" name="due_date" value="{{ task.due_date or '' }}">
+        </label>
+        {% if can_edit %}<button type="submit" class="btn btn-primary">Save changes</button>{% endif %}
+      </fieldset>
+    </form>
+
+    {% if can_edit %}
+      <div class="panel-section">
+        <h3>Assignee</h3>
+        <form method="post" action="{{ url_for('tasks.assign_task', task_id=task.task_id) }}">
+          <input type="hidden" name="back" value="task">
+          <label>Assigned to
+            <select name="assignee_id">
+              <option value="">Unassigned</option>
+              {% for member in members %}
+                <option value="{{ member.user_id }}" {% if task.assignee_id == member.user_id %}selected{% endif %}>{{ member.name }}</option>
+              {% endfor %}
+            </select>
+          </label>
+          <button type="submit" class="btn">Save assignee</button>
+        </form>
+      </div>
+
+      <div class="panel-section">
+        <h3>Blocked</h3>
+        {% if task.is_blocked %}
+          <form method="post" action="{{ url_for('tasks.unblock_task', task_id=task.task_id) }}">
+            <button type="submit" class="btn">Unblock</button>
+          </form>
+        {% else %}
+          <form method="post" action="{{ url_for('tasks.block_task', task_id=task.task_id) }}">
+            <label>Reason (required, up to 100 characters)
+              <input type="text" name="reason" maxlength="100" required placeholder="e.g. waiting for the API key">
+            </label>
+            <button type="submit" class="btn">Mark as Blocked</button>
+          </form>
+        {% endif %}
+      </div>
+    {% endif %}
+
+    {% if is_owner %}
+      <div class="panel-section">
+        <h3>Danger zone</h3>
+        <form method="post" action="{{ url_for('tasks.delete_task', task_id=task.task_id) }}"
+              onsubmit="return confirm('Delete this task for good?');">
+          <button type="submit" class="btn btn-danger">Delete task</button>
+        </form>
+      </div>
+    {% endif %}
+  </section>
+{% endblock %}

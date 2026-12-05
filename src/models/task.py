@@ -4,11 +4,13 @@ Owner: Member C, D
 """
 from db import get_db
 from models.base import Model
+from datetime import datetime, timedelta, date
 
 
 class Task(Model):
     TABLE = "tasks"
     ID = "task_id"
+    PRIORITIES = ("Low", "Medium", "High")
 
     @classmethod
     def forStage(cls, stage_id):
@@ -50,21 +52,142 @@ class Task(Model):
             setattr(self, column, fresh[column])
 
     def assign(self, user):
-        """Returns: None (D, FR-12)."""
-        raise NotImplementedError("Task.assign")
+        """Returns: None (D, FR-12). `user` is a User or a user id; None clears the assignee.
+
+        Only the board's Owner and Team Members can be assigned. The check is done
+        here, on the server, so a forged request cannot assign a stranger or a Viewer.
+        Assigning counts as card activity, so the card age is reset (FR-14).
+        """
+        user_id = getattr(user, "user_id", user)
+        conn = get_db()
+        if user_id is not None:
+            row = conn.execute(
+                "SELECT bm.role FROM board_memberships bm "
+                "JOIN stages s ON s.board_id = bm.board_id "
+                "WHERE s.stage_id = ? AND bm.user_id = ?",
+                (self.stage_id, user_id),
+            ).fetchone()
+            if row is None or row["role"] not in ("owner", "member"):
+                raise ValueError("Only the board's Owner and Team Members can be assigned to a task.")
+
+        conn.execute(
+            "UPDATE tasks SET assignee_id = ?, last_activity_at = CURRENT_TIMESTAMP, "
+            "updated_at = CURRENT_TIMESTAMP WHERE task_id = ?",
+            (user_id, self.task_id),
+        )
+        fresh = conn.execute(
+            "SELECT assignee_id, last_activity_at, updated_at FROM tasks WHERE task_id = ?",
+            (self.task_id,),
+        ).fetchone()
+        for column in fresh.keys():
+            setattr(self, column, fresh[column])
+
+    def assignee(self):
+        """Returns: the assigned User, or None (D, FR-12)."""
+        if getattr(self, "assignee_id", None) is None:
+            return None
+        from models.user import User
+        return User.get(self.assignee_id)
+
+    def _reload(self):
+        row = get_db().execute("SELECT * FROM tasks WHERE task_id = ?", (self.task_id,)).fetchone()
+        for column in row.keys():
+            setattr(self, column, row[column])
+
+    def update(self, title, description, priority, due_date=None):
+        """Returns: None (D, FR-11, FR-14). Raises ValueError with a readable message."""
+        title = (title or "").strip()
+        if not 1 <= len(title) <= 100:
+            raise ValueError("The title is required and can be at most 100 characters.")
+        if priority not in self.PRIORITIES:
+            raise ValueError("Priority must be Low, Medium or High.")
+        due = (due_date or "").strip() or None
+        if due:
+            try:
+                date.fromisoformat(due)
+            except ValueError:
+                raise ValueError("Enter a valid due date.")
+        description = (description or "").strip() or None
+        get_db().execute(
+            "UPDATE tasks SET title = ?, description = ?, priority = ?, due_date = ?, "
+            "last_activity_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP WHERE task_id = ?",
+            (title, description, priority, due, self.task_id),
+        )
+        self._reload()
 
     def block(self, reason):
-        """Returns: None (D, FR-11)."""
-        raise NotImplementedError("Task.block")
+        """Returns: None (D, FR-11). A Blocked task must have a reason of 1 to 100 characters."""
+        reason = (reason or "").strip()
+        if not 1 <= len(reason) <= 100:
+            raise ValueError("A Blocked task needs a reason of 1 to 100 characters.")
+        get_db().execute(
+            "UPDATE tasks SET is_blocked = 1, blocked_reason = ?, "
+            "last_activity_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP WHERE task_id = ?",
+            (reason, self.task_id),
+        )
+        self._reload()
 
     def unblock(self):
         """Returns: None (D, FR-11)."""
-        raise NotImplementedError("Task.unblock")
+        get_db().execute(
+            "UPDATE tasks SET is_blocked = 0, blocked_reason = NULL, "
+            "last_activity_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP WHERE task_id = ?",
+            (self.task_id,),
+        )
+        self._reload()
 
-    def isOverdue(self):
-        """Returns: bool (D, FR-14)."""
-        raise NotImplementedError("Task.isOverdue")
+    def delete(self):
+        """Returns: None (D, FR-11). The controller checks that the user is the Board Owner."""
+        get_db().execute("DELETE FROM tasks WHERE task_id = ?", (self.task_id,))
 
-    def isStale(self, stale_after_days):
-        """Returns: bool (D, FR-14)."""
-        raise NotImplementedError("Task.isStale")
+    def assignableUsers(self):
+        """Returns: list of {user_id, name} for the assignee dropdown: the board's Owner and Team Members."""
+        rows = get_db().execute(
+            "SELECT u.user_id, u.name FROM board_memberships bm "
+            "JOIN users u ON u.user_id = bm.user_id "
+            "JOIN stages s ON s.board_id = bm.board_id "
+            "WHERE s.stage_id = ? AND bm.role IN ('owner', 'member') ORDER BY u.name",
+            (self.stage_id,),
+        ).fetchall()
+        return [dict(r) for r in rows]
+
+    def isInCompletionStage(self):
+        """True if the task sits in the board's rightmost (completion) stage."""
+        row = get_db().execute(
+            "SELECT s.position = (SELECT MAX(position) FROM stages WHERE board_id = s.board_id) AS done "
+            "FROM stages s WHERE s.stage_id = ?",
+            (self.stage_id,),
+        ).fetchone()
+        return bool(row and row["done"])
+
+    def _due_deadline(self):
+        """End of the due day (start of the next day), or None if there is no due date."""
+        due = getattr(self, "due_date", None)
+        if not due:
+            return None
+        day = date.fromisoformat(str(due)[:10])
+        return datetime.combine(day + timedelta(days=1), datetime.min.time())
+
+    def isOverdue(self, now=None):
+        """Returns: bool (D, FR-14). Red card."""
+        deadline = self._due_deadline()
+        if deadline is None or self.isInCompletionStage():
+            return False
+        return (now or datetime.now()) >= deadline
+
+    def isDueSoon(self, now=None):
+        """Returns: bool (D, FR-14). Amber card: due within the next 24 hours."""
+        deadline = self._due_deadline()
+        if deadline is None or self.isInCompletionStage():
+            return False
+        now = now or datetime.now()
+        return now < deadline and (deadline - now) <= timedelta(hours=24)
+
+    def isStale(self, stale_after_days, now=None):
+        """Returns: bool (D, FR-14). Faded card with a 'Stale' tag."""
+        last = getattr(self, "last_activity_at", None)
+        if not last or self.isInCompletionStage():
+            return False
+        last = datetime.fromisoformat(str(last))
+        now = now or datetime.utcnow()  # the database stores CURRENT_TIMESTAMP in UTC
+        return (now - last) >= timedelta(days=stale_after_days)
