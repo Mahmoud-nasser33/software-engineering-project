@@ -4,6 +4,7 @@ Owner: Member C, D
 """
 from db import get_db
 from models.base import Model
+from datetime import datetime, timedelta, date
 
 
 class Task(Model):
@@ -61,10 +62,44 @@ class Task(Model):
         """Returns: None (D, FR-11)."""
         raise NotImplementedError("Task.unblock")
 
-    def isOverdue(self):
-        """Returns: bool (D, FR-14)."""
-        raise NotImplementedError("Task.isOverdue")
+    def isInCompletionStage(self):
+        """True if the task sits in the board's rightmost (completion) stage."""
+        row = get_db().execute(
+            "SELECT s.position = (SELECT MAX(position) FROM stages WHERE board_id = s.board_id) AS done "
+            "FROM stages s WHERE s.stage_id = ?",
+            (self.stage_id,),
+        ).fetchone()
+        return bool(row and row["done"])
 
-    def isStale(self, stale_after_days):
-        """Returns: bool (D, FR-14)."""
-        raise NotImplementedError("Task.isStale")
+    def _due_deadline(self):
+        """End of the due day (start of the next day), or None if there is no due date."""
+        due = getattr(self, "due_date", None)
+        if not due:
+            return None
+        day = date.fromisoformat(str(due)[:10])
+        return datetime.combine(day + timedelta(days=1), datetime.min.time())
+
+    def isOverdue(self, now=None):
+        """Returns: bool (D, FR-14). Red card."""
+        deadline = self._due_deadline()
+        if deadline is None or self.isInCompletionStage():
+            return False
+        return (now or datetime.now()) >= deadline
+
+    def isDueSoon(self, now=None):
+        """Returns: bool (D, FR-14). Amber card: due within the next 24 hours."""
+        deadline = self._due_deadline()
+        if deadline is None or self.isInCompletionStage():
+            return False
+        now = now or datetime.now()
+        return now < deadline and (deadline - now) <= timedelta(hours=24)
+
+
+    def isStale(self, stale_after_days, now=None):
+        """Returns: bool (D, FR-14). Faded card with a 'Stale' tag."""
+        last = getattr(self, "last_activity_at", None)
+        if not last or self.isInCompletionStage():
+            return False
+        last = datetime.fromisoformat(str(last))
+        now = now or datetime.utcnow()  # the database stores CURRENT_TIMESTAMP in UTC
+        return (now - last) >= timedelta(days=stale_after_days)
