@@ -16,4 +16,11 @@
 .profile-initial {
   display: inline-flex; align-items: center; justify-content: center;
   background: var(--brand); color: #fff; font-size: 28px; font-weight: 600;
+} 
+
+/* FR-02: simulated reset link */
+.reset-box {
+  margin-top: 12px; padding: 12px; border: 1px dashed #C7D2FE; border-radius: 8px;
+  background: var(--brand-50); overflow-wrap: anywhere;
 }
+.reset-box p { margin: 4px 0 8px; }
