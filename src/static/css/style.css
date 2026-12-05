@@ -206,3 +206,11 @@ input:focus, select:focus, textarea:focus { outline: 3px solid #E0E7FF; border-c
   .add-stage { grid-template-columns: minmax(0, 1fr) 90px; }
   .add-stage .btn { grid-column: 1 / -1; }
 }
+/* FR-14: due dates and card aging (Member D) */
+.task-card.is-due-soon { box-shadow: 0 0 0 2px #f59e0b; background: #fffbeb; }
+.task-card.is-overdue  { box-shadow: 0 0 0 2px #dc2626; background: #fef2f2; }
+.task-card.is-stale    { opacity: 0.55; }
+.due-date   { font-size: 0.8rem; }
+.due-soon   { color: #b45309; font-weight: 600; }
+.due-overdue{ color: #b91c1c; font-weight: 600; }
+.stale-tag  { font-size: 0.75rem; padding: 0 6px; border-radius: 4px; background: #e5e7eb; color: #374151; }

@@ -37,7 +37,10 @@
 
           <ol class="cards" data-dropzone>
             {% for task in column.tasks %}
-              <li class="task-card{% if task.is_blocked %} is-blocked{% endif %}" data-task-id="{{ task.task_id }}"
+                            {% set overdue = task.isOverdue() %}
+              {% set due_soon = task.isDueSoon() %}
+              {% set stale = task.isStale(board.stale_after_days) %}
+              <li class="task-card{% if task.is_blocked %} is-blocked{% endif %}{% if overdue %} is-overdue{% elif due_soon %} is-due-soon{% endif %}{% if stale %} is-stale{% endif %}" data-task-id="{{ task.task_id }}"
                   data-move-url="{{ url_for('tasks.move_task', task_id=task.task_id) }}"
                   {% if can_edit %}draggable="true"{% endif %}>
                 <p class="task-title">{{ task.title }}</p>
@@ -46,7 +49,11 @@
                 {% endif %}
                 <div class="task-meta">
                   <span class="priority priority-{{ task.priority | lower }}">{{ task.priority }}</span>
-                  {# TODO (D): due date, Stale tag and assignee avatar (FR-12, FR-14) #}
+                                    {% if task.due_date %}
+                    <span class="due-date{% if overdue %} due-overdue{% elif due_soon %} due-soon{% endif %}" title="Due date">📅 {{ task.due_date }}{% if overdue %} · Overdue{% elif due_soon %} · Due soon{% endif %}</span>
+                  {% endif %}
+                  {% if stale %}<span class="stale-tag">Stale</span>{% endif %}
+                  {# TODO (D): assignee avatar (FR-12) #}
                 </div>
 
                 {% if can_edit %}
