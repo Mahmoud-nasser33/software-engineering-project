@@ -51,8 +51,35 @@ class Task(Model):
             setattr(self, column, fresh[column])
 
     def assign(self, user):
-        """Returns: None (D, FR-12)."""
-        raise NotImplementedError("Task.assign")
+        """Returns: None (D, FR-12). `user` is a User or a user id; None clears the assignee.
+
+        Only the board's Owner and Team Members can be assigned. The check is done
+        here, on the server, so a forged request cannot assign a stranger or a Viewer.
+        Assigning counts as card activity, so the card age is reset (FR-14).
+        """
+        user_id = getattr(user, "user_id", user)
+        conn = get_db()
+        if user_id is not None:
+            row = conn.execute(
+                "SELECT bm.role FROM board_memberships bm "
+                "JOIN stages s ON s.board_id = bm.board_id "
+                "WHERE s.stage_id = ? AND bm.user_id = ?",
+                (self.stage_id, user_id),
+            ).fetchone()
+            if row is None or row["role"] not in ("owner", "member"):
+                raise ValueError("Only the board's Owner and Team Members can be assigned to a task.")
+
+        conn.execute(
+            "UPDATE tasks SET assignee_id = ?, last_activity_at = CURRENT_TIMESTAMP, "
+            "updated_at = CURRENT_TIMESTAMP WHERE task_id = ?",
+            (user_id, self.task_id),
+        )
+        fresh = conn.execute(
+            "SELECT assignee_id, last_activity_at, updated_at FROM tasks WHERE task_id = ?",
+            (self.task_id,),
+        ).fetchone()
+        for column in fresh.keys():
+            setattr(self, column, fresh[column])
 
     def block(self, reason):
         """Returns: None (D, FR-11)."""
@@ -93,7 +120,6 @@ class Task(Model):
             return False
         now = now or datetime.now()
         return now < deadline and (deadline - now) <= timedelta(hours=24)
-
 
     def isStale(self, stale_after_days, now=None):
         """Returns: bool (D, FR-14). Faded card with a 'Stale' tag."""
