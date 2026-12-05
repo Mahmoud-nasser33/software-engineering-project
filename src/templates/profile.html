@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}Profile · Team Kanban{% endblock %}
+{% block content %}
+  <div class="profile-grid">
+
+    <section class="card">
+      <h1>Your profile</h1>
+      <div class="profile-head">
+        {% if user.avatar %}
+          <img class="profile-avatar" src="{{ url_for('static', filename='avatars/' ~ user.avatar) }}" alt="Your picture">
+        {% else %}
+          <span class="profile-avatar profile-initial">{{ user.name[:1]|upper }}</span>
+        {% endif %}
+        <p class="muted">{{ user.email }}<br>The email cannot be changed.</p>
+      </div>
+
+      <form method="post" enctype="multipart/form-data" novalidate>
+        <input type="hidden" name="form" value="details">
+        <div>
+          <label for="name">Full name</label>
+          <input id="name" name="name" value="{{ user.name }}"
+                 class="{% if errors.get('name') %}field-error{% endif %}">
+          {% if errors.get('name') %}<p class="error-text">{{ errors['name'] }}</p>{% endif %}
+        </div>
+        <div>
+          <label for="avatar">Picture (PNG or JPG, up to 2 MB)</label>
+          <input id="avatar" name="avatar" type="file" accept=".png,.jpg,.jpeg"
+                 class="{% if errors.get('avatar') %}field-error{% endif %}">
+          {% if errors.get('avatar') %}<p class="error-text">{{ errors['avatar'] }}</p>{% endif %}
+        </div>
+        <button class="btn btn-primary" type="submit">Save changes</button>
+      </form>
+    </section>
+
+    <section class="card">
+      <h2>Change password</h2>
+      <form method="post" novalidate>
+        <input type="hidden" name="form" value="password">
+        <div>
+          <label for="current_password">Current password</label>
+          <input id="current_password" name="current_password" type="password" autocomplete="current-password"
+                 class="{% if errors.get('current_password') %}field-error{% endif %}">
+          {% if errors.get('current_password') %}<p class="error-text">{{ errors['current_password'] }}</p>{% endif %}
+        </div>
+        <div>
+          <label for="new_password">New password</label>
+          <input id="new_password" name="new_password" type="password" autocomplete="new-password"
+                 class="{% if errors.get('new_password') %}field-error{% endif %}">
+          {% if errors.get('new_password') %}
+            <p class="error-text">{{ errors['new_password'] }}</p>
+          {% else %}
+            <p class="hint">At least 8 characters.</p>
+          {% endif %}
+        </div>
+        <div>
+          <label for="confirm">Confirm new password</label>
+          <input id="confirm" name="confirm" type="password" autocomplete="new-password"
+                 class="{% if errors.get('confirm') %}field-error{% endif %}">
+          {% if errors.get('confirm') %}<p class="error-text">{{ errors['confirm'] }}</p>{% endif %}
+        </div>
+        <button class="btn btn-primary" type="submit">Change password</button>
+      </form>
+    </section>
+
+  </div>
+{% endblock %}

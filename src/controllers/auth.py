@@ -2,11 +2,17 @@
 
 Owner: jana
 """
-from flask import Blueprint, flash, redirect, render_template, request, session, url_for
+import os
 
+from flask import (Blueprint, current_app, flash, redirect, render_template,
+                   request, session, url_for)
+
+from decorators import login_required
 from models.user import User
 
 auth_bp = Blueprint("auth", __name__)
+
+ALLOWED_AVATAR_TYPES = {"png", "jpg", "jpeg"}
 
 
 def _start_session(user):
@@ -85,5 +91,81 @@ def logout():
     return redirect(url_for("auth.login"))
 
 
+# ---------- FR-03: profile ----------
+
+def _save_avatar(user, file):
+    """Save the uploaded picture and return its file name (raises ValueError)."""
+    name = file.filename or ""
+    extension = name.rsplit(".", 1)[-1].lower() if "." in name else ""
+    if extension not in ALLOWED_AVATAR_TYPES:
+        raise ValueError("The picture must be a PNG or JPG file.")
+    folder = current_app.config["AVATAR_FOLDER"]
+    os.makedirs(folder, exist_ok=True)
+    filename = f"user_{user.user_id}.{extension}"
+    file.save(os.path.join(folder, filename))
+    return filename
+
+
+def _remove_old_avatar(old_name, new_name):
+    if old_name and old_name != new_name:
+        path = os.path.join(current_app.config["AVATAR_FOLDER"], old_name)
+        if os.path.exists(path):
+            os.remove(path)
+
+
+@auth_bp.errorhandler(413)
+def picture_too_large(_error):
+    flash("The picture is too large. The limit is 2 MB.", "error")
+    return redirect(url_for("auth.profile"))
+
+
+@auth_bp.route("/profile", methods=["GET", "POST"])
+@login_required
+def profile():
+    user = User.get(session["user_id"])
+    if user is None or not user.is_active:
+        session.clear()
+        return redirect(url_for("auth.login"))
+
+    errors = {}
+    if request.method == "POST":
+        which = request.form.get("form")
+
+        if which == "details":
+            name = request.form.get("name", "").strip()
+            file = request.files.get("avatar")
+            avatar = None
+            if not name:
+                errors["name"] = "Name is required."
+            elif file and file.filename:
+                try:
+                    avatar = _save_avatar(user, file)
+                except ValueError as error:
+                    errors["avatar"] = str(error)
+            if not errors:
+                old_avatar = user.avatar
+                user.updateProfile(name, avatar)
+                if avatar:
+                    _remove_old_avatar(old_avatar, avatar)
+                session["user_name"] = user.name
+                flash("Profile updated.", "success")
+                return redirect(url_for("auth.profile"))
+
+        elif which == "password":
+            new = request.form.get("new_password", "")
+            if new != request.form.get("confirm", ""):
+                errors["confirm"] = "Passwords do not match."
+            else:
+                try:
+                    user.changePassword(request.form.get("current_password", ""), new)
+                except ValueError as error:
+                    field = "current_password" if "current" in str(error).lower() else "new_password"
+                    errors[field] = str(error)
+                else:
+                    flash("Password changed.", "success")
+                    return redirect(url_for("auth.profile"))
+
+    return render_template("profile.html", user=user, errors=errors)
+
+
 # TODO (jana): /reset, /reset/<token>                 -> FR-02
-# TODO (jana): /profile                               -> FR-03
