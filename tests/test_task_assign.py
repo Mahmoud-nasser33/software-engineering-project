@@ -77,4 +77,3 @@ def test_assigning_none_clears_the_assignee_and_resets_card_age(board):
 
     assert assignee_of(board["task"]) is None
     assert task.last_activity_at != "2020-01-01 00:00:00"
-    
