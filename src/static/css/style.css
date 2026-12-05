@@ -217,3 +217,11 @@ input:focus, select:focus, textarea:focus { outline: 3px solid #E0E7FF; border-c
 /* FR-12: assignee avatar (Member D) */
 .assignee { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 50%; background: #4f46e5; color: #fff; font-size: 0.75rem; font-weight: 600; overflow: hidden; margin-left: auto; }
 .assignee img { width: 100%; height: 100%; object-fit: cover; }
+/* FR-11: task panel (Member D) */
+.task-title a { color: inherit; text-decoration: none; }
+.task-panel form { display: grid; gap: 10px; margin: 16px 0; max-width: 560px; }
+.task-panel fieldset { border: 0; padding: 0; margin: 0; display: grid; gap: 10px; }
+.task-panel label { display: grid; gap: 4px; font-weight: 600; }
+.task-panel input, .task-panel textarea, .task-panel select { padding: 8px; border: 1px solid #cbd5e1; border-radius: 6px; font: inherit; }
+.task-panel .panel-section { border-top: 1px solid #e5e7eb; padding-top: 12px; }
+.task-panel .btn-danger { background: #dc2626; color: #fff; }
