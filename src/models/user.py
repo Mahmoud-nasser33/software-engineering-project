@@ -2,7 +2,16 @@
 
 Owner: Member A
 """
+import re
+import sqlite3
+
+from werkzeug.security import check_password_hash, generate_password_hash
+
+from db import get_db
 from models.base import Model
+
+EMAIL_PATTERN = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+MIN_PASSWORD_LENGTH = 8
 
 
 class User(Model):
@@ -11,17 +20,46 @@ class User(Model):
 
     @classmethod
     def register(cls, name, email, password):
-        """Returns: new User, password stored as a salted hash."""
-        raise NotImplementedError("User.register")
+        """Returns: new User, password stored as a salted hash.
+
+        Raises ValueError with a readable message if the input is not valid.
+        """
+        name = (name or "").strip()
+        email = (email or "").strip()
+        password = password or ""
+
+        if not name:
+            raise ValueError("Name is required.")
+        if not EMAIL_PATTERN.match(email):
+            raise ValueError("Enter a valid email address.")
+        if len(password) < MIN_PASSWORD_LENGTH:
+            raise ValueError("Password must be at least 8 characters.")
+        if cls.findByEmail(email) is not None:
+            raise ValueError("This email is already registered.")
+
+        db = get_db()
+        try:
+            cursor = db.execute(
+                "INSERT INTO users (name, email, password_hash) VALUES (?, ?, ?)",
+                (name, email, generate_password_hash(password)),
+            )
+            db.commit()
+        except sqlite3.IntegrityError:
+            # two people registering the same email at the same moment
+            raise ValueError("This email is already registered.")
+        return cls.get(cursor.lastrowid)
 
     @classmethod
     def findByEmail(cls, email):
-        """Returns: User or None."""
-        raise NotImplementedError("User.findByEmail")
+        """Returns: User or None (the match ignores upper/lower case)."""
+        row = get_db().execute(
+            "SELECT * FROM users WHERE email = ?", ((email or "").strip(),)
+        ).fetchone()
+        return cls.from_row(row)
 
     def checkPassword(self, password):
         """Returns: bool."""
-        raise NotImplementedError("User.checkPassword")
+        return check_password_hash(self.password_hash, password or "")
 
     def changePassword(self, old, new):
         """Returns: None; raises ValueError if old is wrong."""
