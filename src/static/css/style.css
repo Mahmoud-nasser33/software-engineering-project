@@ -214,3 +214,6 @@ input:focus, select:focus, textarea:focus { outline: 3px solid #E0E7FF; border-c
 .due-soon   { color: #b45309; font-weight: 600; }
 .due-overdue{ color: #b91c1c; font-weight: 600; }
 .stale-tag  { font-size: 0.75rem; padding: 0 6px; border-radius: 4px; background: #e5e7eb; color: #374151; }
+/* FR-12: assignee avatar (Member D) */
+.assignee { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 50%; background: #4f46e5; color: #fff; font-size: 0.75rem; font-weight: 600; overflow: hidden; margin-left: auto; }
+.assignee img { width: 100%; height: 100%; object-fit: cover; }
