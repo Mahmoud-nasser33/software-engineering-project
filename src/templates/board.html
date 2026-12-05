@@ -43,7 +43,7 @@
               <li class="task-card{% if task.is_blocked %} is-blocked{% endif %}{% if overdue %} is-overdue{% elif due_soon %} is-due-soon{% endif %}{% if stale %} is-stale{% endif %}" data-task-id="{{ task.task_id }}"
                   data-move-url="{{ url_for('tasks.move_task', task_id=task.task_id) }}"
                   {% if can_edit %}draggable="true"{% endif %}>
-                <p class="task-title">{{ task.title }}</p>
+                                <p class="task-title"><a href="{{ url_for('tasks.show_task', task_id=task.task_id) }}">{{ task.title }}</a></p>
                 {% if task.is_blocked %}
                   <p class="blocked-reason">⛔ Blocked · {{ task.blocked_reason }}</p>
                 {% endif %}

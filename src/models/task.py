@@ -10,6 +10,7 @@ from datetime import datetime, timedelta, date
 class Task(Model):
     TABLE = "tasks"
     ID = "task_id"
+    PRIORITIES = ("Low", "Medium", "High")
 
     @classmethod
     def forStage(cls, stage_id):
@@ -88,13 +89,67 @@ class Task(Model):
         from models.user import User
         return User.get(self.assignee_id)
 
+    def _reload(self):
+        row = get_db().execute("SELECT * FROM tasks WHERE task_id = ?", (self.task_id,)).fetchone()
+        for column in row.keys():
+            setattr(self, column, row[column])
+
+    def update(self, title, description, priority, due_date=None):
+        """Returns: None (D, FR-11, FR-14). Raises ValueError with a readable message."""
+        title = (title or "").strip()
+        if not 1 <= len(title) <= 100:
+            raise ValueError("The title is required and can be at most 100 characters.")
+        if priority not in self.PRIORITIES:
+            raise ValueError("Priority must be Low, Medium or High.")
+        due = (due_date or "").strip() or None
+        if due:
+            try:
+                date.fromisoformat(due)
+            except ValueError:
+                raise ValueError("Enter a valid due date.")
+        description = (description or "").strip() or None
+        get_db().execute(
+            "UPDATE tasks SET title = ?, description = ?, priority = ?, due_date = ?, "
+            "last_activity_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP WHERE task_id = ?",
+            (title, description, priority, due, self.task_id),
+        )
+        self._reload()
+
     def block(self, reason):
-        """Returns: None (D, FR-11)."""
-        raise NotImplementedError("Task.block")
+        """Returns: None (D, FR-11). A Blocked task must have a reason of 1 to 100 characters."""
+        reason = (reason or "").strip()
+        if not 1 <= len(reason) <= 100:
+            raise ValueError("A Blocked task needs a reason of 1 to 100 characters.")
+        get_db().execute(
+            "UPDATE tasks SET is_blocked = 1, blocked_reason = ?, "
+            "last_activity_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP WHERE task_id = ?",
+            (reason, self.task_id),
+        )
+        self._reload()
 
     def unblock(self):
         """Returns: None (D, FR-11)."""
-        raise NotImplementedError("Task.unblock")
+        get_db().execute(
+            "UPDATE tasks SET is_blocked = 0, blocked_reason = NULL, "
+            "last_activity_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP WHERE task_id = ?",
+            (self.task_id,),
+        )
+        self._reload()
+
+    def delete(self):
+        """Returns: None (D, FR-11). The controller checks that the user is the Board Owner."""
+        get_db().execute("DELETE FROM tasks WHERE task_id = ?", (self.task_id,))
+
+    def assignableUsers(self):
+        """Returns: list of {user_id, name} for the assignee dropdown: the board's Owner and Team Members."""
+        rows = get_db().execute(
+            "SELECT u.user_id, u.name FROM board_memberships bm "
+            "JOIN users u ON u.user_id = bm.user_id "
+            "JOIN stages s ON s.board_id = bm.board_id "
+            "WHERE s.stage_id = ? AND bm.role IN ('owner', 'member') ORDER BY u.name",
+            (self.stage_id,),
+        ).fetchall()
+        return [dict(r) for r in rows]
 
     def isInCompletionStage(self):
         """True if the task sits in the board's rightmost (completion) stage."""
