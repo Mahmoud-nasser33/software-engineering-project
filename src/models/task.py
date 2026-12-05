@@ -20,6 +20,34 @@ class Task(Model):
         ).fetchall()
         return [cls.from_row(r) for r in rows]
 
+    @classmethod
+    def create(cls, stage, created_by, title, description=None, priority="Medium"):
+        """Returns: new Task at the TOP of `stage` (B, FR-10).
+
+        `stage` is a Stage and `created_by` a user id. Raises ValueError with a
+        readable message for an empty or too long title or an unknown priority.
+        Does not commit and does not check the WIP limit: the controller does
+        both inside one transaction (the limit check must be in the same
+        BEGIN IMMEDIATE as this insert, FR-09).
+        """
+        title = (title or "").strip()
+        if not 1 <= len(title) <= 100:
+            raise ValueError("The title is required and can be at most 100 characters.")
+        priority = priority or "Medium"
+        if priority not in cls.PRIORITIES:
+            raise ValueError("Priority must be Low, Medium or High.")
+        description = (description or "").strip() or None
+
+        conn = get_db()
+        # make room at the top: every card of the stage moves one place down
+        conn.execute("UPDATE tasks SET position = position + 1 WHERE stage_id = ?", (stage.stage_id,))
+        task_id = conn.execute(
+            "INSERT INTO tasks (stage_id, created_by, title, description, priority, position) "
+            "VALUES (?, ?, ?, ?, ?, 1)",
+            (stage.stage_id, created_by, title, description, priority),
+        ).lastrowid
+        return cls.get(task_id)
+
     def moveTo(self, stage, position=0):
         """Returns: None (C, FR-13).
 
