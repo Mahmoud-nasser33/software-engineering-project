@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{# Activity log (Design Document, Board header tab). Member B: FR-19. Read-only for everyone. #}
+{% block title %}Activity log · {{ board.name }} · Team Kanban{% endblock %}
+
+{% block content %}
+  {% set active_tab = "activity" %}
+  {% include "_board_header.html" %}
+
+  <section class="card">
+    <form class="log-filters" method="get" action="{{ url_for('boards.activity_log', board_id=board.board_id) }}">
+      <div>
+        <label for="user">Member</label>
+        <select id="user" name="user">
+          <option value="">Everyone</option>
+          {% for person in people %}
+            <option value="{{ person.user_id }}" {% if user_filter == person.user_id %}selected{% endif %}>{{ person.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div>
+        <label for="action">Action</label>
+        <select id="action" name="action">
+          <option value="">All actions</option>
+          {% for kind in action_types %}
+            <option value="{{ kind }}" {% if action_filter == kind %}selected{% endif %}>{{ kind | replace("_", " ") | capitalize }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <button class="btn btn-secondary" type="submit">Filter</button>
+      {% if filtered %}<a href="{{ url_for('boards.activity_log', board_id=board.board_id) }}">Clear</a>{% endif %}
+    </form>
+
+    {% if not entries %}
+      <p class="muted log-empty">
+        {% if filtered %}No entries match these filters.{% else %}Nothing has happened on this board yet.{% endif %}
+      </p>
+    {% else %}
+      <ol class="log-list" aria-label="Activity, newest first">
+        {% for entry in entries %}
+          <li class="log-entry">
+            <span class="log-action pill pill-muted">{{ entry.action_type | replace("_", " ") | capitalize }}</span>
+            <span class="log-text"><b>{{ entry.user_name }}</b> · {{ entry.details }}</span>
+            <time class="log-time" datetime="{{ entry.timestamp }}">{{ entry.timestamp }} UTC</time>
+          </li>
+        {% endfor %}
+      </ol>
+      {% if has_more %}
+        <p class="log-more">
+          <a class="btn btn-secondary"
+             href="{{ url_for('boards.activity_log', board_id=board.board_id, user=user_filter, action=action_filter, limit=next_limit) }}">Load more</a>
+        </p>
+      {% endif %}
+    {% endif %}
+  </section>
+{% endblock %}

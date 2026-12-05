@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{# New Board form (Design Document, Figure A.1). Member B: FR-04, FR-05. #}
+{% block title %}New board · Team Kanban{% endblock %}
+
+{% block content %}
+  <section class="card new-board-card">
+    <p class="crumbs"><a href="{{ url_for('boards.list_boards') }}">Boards</a> / New board</p>
+    <h1>New board</h1>
+    <p class="muted">Pick a template for the first stages. You can change the stages later in Board Settings.</p>
+
+    <form method="post" novalidate>
+      <div>
+        <label for="name">Board name</label>
+        <input id="name" name="name" maxlength="60" required value="{{ form.name }}"
+               {% if errors.name %}class="field-error" aria-invalid="true"{% endif %}>
+        {% if errors.name %}<p class="error-text">{{ errors.name }}</p>{% endif %}
+      </div>
+
+      <div>
+        <label for="description">Description (optional)</label>
+        <textarea id="description" name="description" rows="3">{{ form.description }}</textarea>
+      </div>
+
+      <fieldset class="template-picker">
+        <legend>Template</legend>
+        <div class="template-grid">
+          {% for template in templates %}
+            {% set stages = template.getDefaultStages() %}
+            <label class="template-option" for="template-{{ template.template_id }}">
+              <input type="radio" id="template-{{ template.template_id }}" name="template_id"
+                     value="{{ template.template_id }}" {% if form.template_id == template.template_id %}checked{% endif %}>
+              <span class="template-name">{{ template.name }}</span>
+              <span class="template-stages">
+                {% if stages %}{{ stages | join(" → ") }}{% else %}No stages. You add the first one yourself.{% endif %}
+              </span>
+            </label>
+          {% endfor %}
+        </div>
+        {% if errors.template %}<p class="error-text">{{ errors.template }}</p>{% endif %}
+      </fieldset>
+
+      <div class="form-actions">
+        <button class="btn btn-primary" type="submit">Create board</button>
+        <a class="btn btn-secondary" href="{{ url_for('boards.list_boards') }}">Cancel</a>
+      </div>
+    </form>
+  </section>
+{% endblock %}
