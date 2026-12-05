@@ -33,7 +33,32 @@
           {% if loop.last %}<p class="stage-note done">✓ Completion stage</p>{% endif %}
           <p class="stage-note full" data-full-note {% if not column.full %}hidden{% endif %}>WIP limit reached</p>
 
-          {# TODO (B): "+ Add task" button for Team Members and the Owner (FR-10) #}
+          {# FR-10 (Member B): "+ Add task" for the Owner and Team Members, also hidden on archived boards #}
+          {% if can_edit %}
+            <details class="add-task">
+              <summary>+ Add task</summary>
+              <form method="post" action="{{ url_for('tasks.create_task') }}">
+                <input type="hidden" name="stage_id" value="{{ stage.stage_id }}">
+                <div>
+                  <label for="new-title-{{ stage.stage_id }}">Title</label>
+                  <input id="new-title-{{ stage.stage_id }}" name="title" maxlength="100" required>
+                </div>
+                <div>
+                  <label for="new-desc-{{ stage.stage_id }}">Description (optional)</label>
+                  <textarea id="new-desc-{{ stage.stage_id }}" name="description" rows="2"></textarea>
+                </div>
+                <div>
+                  <label for="new-priority-{{ stage.stage_id }}">Priority</label>
+                  <select id="new-priority-{{ stage.stage_id }}" name="priority">
+                    <option value="Low">Low</option>
+                    <option value="Medium" selected>Medium</option>
+                    <option value="High">High</option>
+                  </select>
+                </div>
+                <button class="btn btn-primary" type="submit" {% if column.full %}disabled{% endif %}>Add task</button>
+              </form>
+            </details>
+          {% endif %}
 
           <ol class="cards" data-dropzone>
             {% for task in column.tasks %}

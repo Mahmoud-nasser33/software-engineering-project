@@ -6,17 +6,69 @@ from flask import flash, jsonify, redirect, request, session, url_for
 
 from controllers.tasks import tasks_bp
 from db import transaction
+from decorators import login_required
 from models.activity_log import ActivityLog
 from models.board import Board
 from models.board_membership import BoardMembership
 from models.stage import Stage
 from models.task import Task
 
-# TODO (B): POST /tasks  (stage_id, title, description, priority)    -> FR-10
-
 
 class MoveRejected(Exception):
     """A Kanban rule refused the move (stage full, Blocked task into completion)."""
+
+
+class StageFull(Exception):
+    """The stage has reached its WIP limit, so no new task can be added (FR-09)."""
+
+
+@tasks_bp.route("", methods=["POST"])
+@login_required
+def create_task():
+    """FR-10 add a task to a stage (form fields or JSON: stage_id, title, description, priority).
+
+    Only the Board Owner and Team Members may add tasks. Inside one BEGIN
+    IMMEDIATE transaction the server checks the WIP limit of the stage (UC-10
+    step 4), puts the new task at the top of the stage and logs it, so two
+    people adding to the last free place at the same moment cannot both succeed.
+    """
+    data = request.get_json(silent=True) if request.is_json else request.form
+    data = data or {}
+    user_id = session["user_id"]
+
+    try:
+        stage_id = int(data.get("stage_id"))
+    except (TypeError, ValueError):
+        return _reply(400, "Choose a stage for the new task.")
+    stage = Stage.get(stage_id)
+    if stage is None:
+        return _reply(404, "This stage no longer exists.")
+    board_id = stage.board_id
+
+    membership = BoardMembership.find(board_id, user_id)
+    if membership is None or not membership.canEdit():
+        return _reply(403, "Only the Board Owner and Team Members can add tasks.", board_id)
+    if Board.get(board_id).is_archived:
+        return _reply(409, "This board is archived and read-only.", board_id)
+
+    try:
+        with transaction(immediate=True):
+            stage = Stage.get(stage_id)              # read again under the lock
+            if stage is None:
+                raise ValueError("This stage no longer exists.")
+            if stage.isFull():
+                raise StageFull(
+                    f"{stage.name} is full ({stage.taskCount()}/{stage.wip_limit}). Move a task out first."
+                )
+            task = Task.create(stage, user_id, data.get("title"), data.get("description"), data.get("priority"))
+            ActivityLog.record(board_id, user_id, "task_created", f'Created "{task.title}" in {stage.name}',
+                               task.task_id)
+    except StageFull as full:
+        return _reply(409, str(full), board_id)
+    except ValueError as rejected:
+        return _reply(400, str(rejected), board_id)
+
+    return _reply(200, f'Task "{task.title}" added to {stage.name}.', board_id, extra={"task_id": task.task_id})
 
 
 @tasks_bp.route("/<int:task_id>/move", methods=["POST"])

@@ -8,7 +8,44 @@
   {% include "_board_header.html" %}
 
   <div class="settings-grid">
-    {# TODO (B): "General" card: board name, description, template (FR-04) #}
+    {# FR-04 (Member B): General card: edit, archive, restore, delete #}
+    <section class="card general-card" aria-labelledby="general-title">
+      <h2 id="general-title">General</h2>
+      <form method="post" action="{{ url_for('boards.edit_board', board_id=board.board_id) }}">
+        <div>
+          <label for="board-name">Board name</label>
+          <input id="board-name" name="name" maxlength="60" required value="{{ board.name }}"
+                 {% if board.is_archived %}disabled{% endif %}>
+        </div>
+        <div>
+          <label for="board-description">Description</label>
+          <textarea id="board-description" name="description" rows="3"
+                    {% if board.is_archived %}disabled{% endif %}>{{ board.description or "" }}</textarea>
+        </div>
+        <button class="btn btn-primary" type="submit" {% if board.is_archived %}disabled{% endif %}>Save changes</button>
+      </form>
+
+      <div class="danger-zone">
+        {% if board.is_archived %}
+          <p class="muted">This board is archived and read-only. Nobody can change its tasks or stages.</p>
+          <form method="post" action="{{ url_for('boards.restore_board', board_id=board.board_id) }}">
+            <button class="btn btn-secondary" type="submit">Restore board</button>
+          </form>
+        {% else %}
+          <p class="muted">Archiving makes the board read-only. Nothing is deleted and you can restore it later.</p>
+          <form method="post" action="{{ url_for('boards.archive_board', board_id=board.board_id) }}">
+            <button class="btn btn-secondary" type="submit">Archive board</button>
+          </form>
+        {% endif %}
+
+        <form method="post" action="{{ url_for('boards.delete_board', board_id=board.board_id) }}" class="delete-form">
+          <p class="muted">Deleting removes the board with all its stages, tasks and history. This cannot be undone.</p>
+          <label for="confirm-name">Type <b>{{ board.name }}</b> to confirm</label>
+          <input id="confirm-name" name="confirm_name" autocomplete="off" required>
+          <button class="btn btn-danger" type="submit">Delete board</button>
+        </form>
+      </div>
+    </section>
 
     <section class="card stages-card" aria-labelledby="stages-title">
       <h2 id="stages-title">Stages and WIP limits</h2>
