@@ -16,7 +16,7 @@
         <label for="password">Password</label>
         <input id="password" name="password" type="password" autocomplete="current-password">
       </div>
-      {# TODO (jana): "Forgot password?" link goes here when FR-02 is built #}
+            <p class="hint"><a href="{{ url_for('auth.reset_request') }}">Forgot password?</a></p>
       <button class="btn btn-primary" type="submit">Log in</button>
     </form>
 

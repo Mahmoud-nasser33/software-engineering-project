@@ -8,6 +8,7 @@ from flask import (Blueprint, current_app, flash, redirect, render_template,
                    request, session, url_for)
 
 from decorators import login_required
+from models.password_reset_token import PasswordResetToken
 from models.user import User
 
 auth_bp = Blueprint("auth", __name__)
@@ -91,6 +92,50 @@ def logout():
     return redirect(url_for("auth.login"))
 
 
+# ---------- FR-02: simulated password reset ----------
+
+@auth_bp.route("/reset", methods=["GET", "POST"])
+def reset_request():
+    """Step 1: ask for the email. No email server exists, so the link is shown here."""
+    submitted, reset_link, email = False, None, ""
+    if request.method == "POST":
+        submitted = True
+        email = request.form.get("email", "").strip()
+        user = User.findByEmail(email)
+        # an unknown email gets the same neutral message and no token
+        if user and user.is_active:
+            token = PasswordResetToken.create(user)
+            reset_link = url_for("auth.reset_password", token=token.token)
+    return render_template("reset_request.html", submitted=submitted,
+                           reset_link=reset_link, email=email,
+                           minutes=current_app.config["RESET_TOKEN_MINUTES"])
+
+
+@auth_bp.route("/reset/<token>", methods=["GET", "POST"])
+def reset_password(token):
+    """Step 2: choose a new password with the one-time link."""
+    record = PasswordResetToken.get(token)
+    user = User.get(record.user_id) if record else None
+    if record is None or not record.isValid() or user is None or not user.is_active:
+        return render_template("reset_password.html", invalid=True, errors={}), 400
+
+    errors = {}
+    if request.method == "POST":
+        new = request.form.get("new_password", "")
+        if new != request.form.get("confirm", ""):
+            errors["confirm"] = "Passwords do not match."
+        else:
+            try:
+                user.resetPassword(new)
+            except ValueError as error:
+                errors["new_password"] = str(error)
+            else:
+                record.markUsed()
+                flash("Your password was changed. Please log in.", "success")
+                return redirect(url_for("auth.login"))
+    return render_template("reset_password.html", invalid=False, errors=errors)
+
+
 # ---------- FR-03: profile ----------
 
 def _save_avatar(user, file):
@@ -166,6 +211,3 @@ def profile():
                     return redirect(url_for("auth.profile"))
 
     return render_template("profile.html", user=user, errors=errors)
-
-
-# TODO (jana): /reset, /reset/<token>                 -> FR-02
