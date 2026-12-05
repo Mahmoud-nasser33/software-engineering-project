@@ -1,6 +1,6 @@
 """User model (users table). FR-01, FR-03, FR-21.
 
-Owner: Member A
+Owner: jana
 """
 import re
 import sqlite3
@@ -62,8 +62,38 @@ class User(Model):
         return check_password_hash(self.password_hash, password or "")
 
     def changePassword(self, old, new):
-        """Returns: None; raises ValueError if old is wrong."""
-        raise NotImplementedError("User.changePassword")
+        """Returns: None; raises ValueError if old is wrong or new is too short."""
+        if not self.checkPassword(old):
+            raise ValueError("Current password is wrong.")
+        if len(new or "") < MIN_PASSWORD_LENGTH:
+            raise ValueError("Password must be at least 8 characters.")
+
+        new_hash = generate_password_hash(new)
+        db = get_db()
+        db.execute("UPDATE users SET password_hash = ? WHERE user_id = ?",
+                   (new_hash, self.user_id))
+        db.commit()
+        self.password_hash = new_hash
+
+    def updateProfile(self, name, avatar=None):
+        """Returns: None; raises ValueError if the name is empty.
+
+        avatar is a file name inside static/avatars; None keeps the current one.
+        """
+        name = (name or "").strip()
+        if not name:
+            raise ValueError("Name is required.")
+
+        db = get_db()
+        if avatar is None:
+            db.execute("UPDATE users SET name = ? WHERE user_id = ?",
+                       (name, self.user_id))
+        else:
+            db.execute("UPDATE users SET name = ?, avatar = ? WHERE user_id = ?",
+                       (name, avatar, self.user_id))
+            self.avatar = avatar
+        db.commit()
+        self.name = name
 
     def setActive(self, flag):
         """Returns: None (FR-21)."""
