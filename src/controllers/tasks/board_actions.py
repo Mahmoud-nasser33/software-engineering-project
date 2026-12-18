@@ -12,6 +12,7 @@ from models.board import Board
 from models.board_membership import BoardMembership
 from models.stage import Stage
 from models.task import Task
+from models.task_dependency import TaskDependency
 from models.task_search import PARAMS as SEARCH_PARAMS, TaskSearch
 
 
@@ -124,8 +125,15 @@ def move_task(task_id):
                     raise MoveRejected(
                         f"{target.name} is full ({target.taskCount()}/{target.wip_limit}). Move a task out first."
                     )
-                if task.is_blocked and board.completionStage().stage_id == target.stage_id:
+                into_completion = board.completionStage().stage_id == target.stage_id
+                if task.is_blocked and into_completion:
                     raise MoveRejected("A Blocked task cannot be completed. Unblock it first.")
+                waiting_for = TaskDependency.unfinishedBlockers(task) if into_completion else []
+                if waiting_for:
+                    # FR-25: checked under the same lock as the WIP limit
+                    names = ", ".join(f'"{title}"' for title in waiting_for)
+                    pronoun = "it" if len(waiting_for) == 1 else "them"
+                    raise MoveRejected(f"This task waits for {names}. Finish {pronoun} first.")
                 task.moveTo(target, position)
                 ActivityLog.record(
                     board_id, user_id, "task_moved",

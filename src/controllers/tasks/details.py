@@ -11,6 +11,7 @@ from models.board import Board
 from models.board_membership import BoardMembership
 from models.stage import Stage
 from models.task import Task
+from models.task_dependency import TaskDependency
 
 # TODO (D, Phase 5): checklist, comments and mentions, labels           -> FR-15, FR-16, FR-17
 
@@ -64,6 +65,7 @@ def show_task(task_id):
         members=task.assignableUsers(), assignee=task.assignee(),
         can_edit=membership.canEdit(), is_owner=membership.isOwner(),
         overdue=task.isOverdue(), due_soon=task.isDueSoon(),
+        dependencies=TaskDependency.panelFor(task),  # FR-25 (Member C)
     )
 
 
