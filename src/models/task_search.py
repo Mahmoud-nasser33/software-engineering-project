@@ -6,6 +6,11 @@ A TaskSearch is built from the Board View URL, for example
 /boards/3?q=login&assignee=me&priority=High&due=overdue&status=blocked&sort=due
 so a dashboard counter (FR-20) can open the board with a filter already applied.
 
+TaskSearch is the context of a Strategy pattern (Bonus 1D): it reads the URL,
+picks one filter strategy per chosen value and one sort strategy
+(repositories/task_filters.py), and lets TaskQueryRepository run them. It
+holds the rules, not the SQL (Bonus 1C).
+
 Rules from the SRS:
 - the keyword matches task titles and descriptions and ignores case;
 - every filter works on the open board only (other boards are never searched);
@@ -14,34 +19,33 @@ Rules from the SRS:
 - the WIP counters keep the real totals, so the controller counts tasks with
   Stage.taskCount(), not from the filtered list.
 """
-from datetime import date, datetime, timedelta, timezone
+from datetime import date, datetime, timezone
 
 from models.task import Task
+from repositories.task_filters import (
+    DEFAULT_SORT, SORTS, AssigneeFilter, BlockedFilter, DueThisWeekFilter, FilterContext, KeywordFilter,
+    LabelFilter, NoDueDateFilter, OverdueFilter, PriorityFilter, StaleFilter, UnassignedFilter,
+)
 from repositories.task_query_repository import TaskQueryRepository
 
 # URL parameter names, in the order they appear in the filter bar
 PARAMS = ("q", "assignee", "label", "priority", "due", "status", "sort")
 MAX_KEYWORD_LENGTH = 100
 
-DUE_CHOICES = {
-    "overdue": "Overdue",
-    "week": "Due in the next 7 days",
-    "none": "No due date",
+# URL value -> (text in the dropdown, filter strategy class)
+DUE_FILTERS = {
+    "overdue": ("Overdue", OverdueFilter),
+    "week": ("Due in the next 7 days", DueThisWeekFilter),
+    "none": ("No due date", NoDueDateFilter),
 }
-STATUS_CHOICES = {
-    "blocked": "Blocked",
-    "stale": "Stale",
+STATUS_FILTERS = {
+    "blocked": ("Blocked", BlockedFilter),
+    "stale": ("Stale", StaleFilter),
 }
-# key -> (label shown in the dropdown,). The default keeps the board order;
-# the matching ORDER BY clauses are in TaskQueryRepository.
-SORTS = {
-    "position": ("Board order",),
-    "priority": ("Priority (high first)",),
-    "due": ("Due date (soonest first)",),
-    "newest": ("Newest first",),
-    "title": ("Title (A to Z)",),
-}
-DEFAULT_SORT = "position"
+DUE_CHOICES = {key: text for key, (text, _strategy) in DUE_FILTERS.items()}
+STATUS_CHOICES = {key: text for key, (text, _strategy) in STATUS_FILTERS.items()}
+
+__all__ = ["TaskSearch", "PARAMS", "DUE_CHOICES", "STATUS_CHOICES", "SORTS", "DEFAULT_SORT"]
 
 
 def _positive_int(text):
@@ -58,40 +62,54 @@ class TaskSearch:
     def __init__(self, args=None, user_id=None):
         """`args` is request.args (or any dict); `user_id` is the logged-in user, for assignee=me."""
         args = args or {}
+        self.filters = []      # the chosen filter strategies, all must match
+
         self.q = (args.get("q") or "").strip()[:MAX_KEYWORD_LENGTH]
+        if self.q:
+            self.filters.append(KeywordFilter(self.q))
 
         assignee = (args.get("assignee") or "").strip()
+        self.assignee = ""
         if assignee == "me" and user_id is not None:
             self.assignee = "me"
-            self.assignee_id = user_id
+            self.filters.append(AssigneeFilter(user_id))
         elif assignee == "none":
             self.assignee = "none"
-            self.assignee_id = None
-        else:
-            self.assignee_id = _positive_int(assignee)
-            self.assignee = str(self.assignee_id) if self.assignee_id else ""
+            self.filters.append(UnassignedFilter())
+        elif _positive_int(assignee):
+            self.assignee = str(_positive_int(assignee))
+            self.filters.append(AssigneeFilter(_positive_int(assignee)))
 
-        self.label_id = _positive_int(args.get("label"))
-        self.label = str(self.label_id) if self.label_id else ""
+        label_id = _positive_int(args.get("label"))
+        self.label = str(label_id) if label_id else ""
+        if label_id:
+            self.filters.append(LabelFilter(label_id))
 
         priority = (args.get("priority") or "").strip().capitalize()
         self.priority = priority if priority in Task.PRIORITIES else ""
+        if self.priority:
+            self.filters.append(PriorityFilter(self.priority))
 
         due = (args.get("due") or "").strip().lower()
-        self.due = due if due in DUE_CHOICES else ""
+        self.due = due if due in DUE_FILTERS else ""
+        if self.due:
+            self.filters.append(DUE_FILTERS[self.due][1]())
 
         status = (args.get("status") or "").strip().lower()
-        self.status = status if status in STATUS_CHOICES else ""
+        self.status = status if status in STATUS_FILTERS else ""
+        if self.status:
+            self.filters.append(STATUS_FILTERS[self.status][1]())
 
         sort = (args.get("sort") or "").strip().lower()
         self.sort = sort if sort in SORTS else DEFAULT_SORT
+        self.sort_strategy = SORTS[self.sort]
 
     # ---------- state of the filter bar ----------
 
     @property
     def is_filtered(self):
         """True when at least one search or filter hides tasks (the sort order does not count)."""
-        return bool(self.q or self.assignee or self.label or self.priority or self.due or self.status)
+        return bool(self.filters)
 
     @property
     def is_changed(self):
@@ -116,33 +134,14 @@ class TaskSearch:
         Task.isStale() use, so the filter and the card colours always agree.
         Tasks in the completion stage are never overdue, due soon or stale (FR-14).
         """
-        if is_completion_stage and (self.due in ("overdue", "week") or self.status == "stale"):
+        if is_completion_stage and any(f.hides_completion_stage for f in self.filters):
             return []
-
-        today = today or date.today()
-        criteria = {"keyword": self.q, "priority": self.priority, "sort": self.sort}
-        if self.assignee == "none":
-            criteria["unassigned"] = True
-        elif self.assignee_id is not None:
-            criteria["assignee_id"] = self.assignee_id
-        if self.label_id is not None:
-            criteria["label_id"] = self.label_id
-
-        if self.due == "none":
-            criteria["no_due_date"] = True
-        elif self.due == "overdue":
-            # overdue once the due day has ended (same rule as Task.isOverdue)
-            criteria["due_before"] = today.isoformat()
-        elif self.due == "week":
-            criteria["due_between"] = (today.isoformat(), (today + timedelta(days=7)).isoformat())
-
-        if self.status == "blocked":
-            criteria["blocked"] = True
-        elif self.status == "stale":
-            now = now or datetime.now(timezone.utc).replace(tzinfo=None)  # last_activity_at is stored in UTC
-            criteria["inactive_since"] = (now - timedelta(days=stale_after_days)).strftime("%Y-%m-%d %H:%M:%S")
-
-        return TaskQueryRepository.search_stage(stage.stage_id, **criteria)
+        context = FilterContext(
+            today=today or date.today(),
+            now=now or datetime.now(timezone.utc).replace(tzinfo=None),   # last_activity_at is stored in UTC
+            stale_after_days=stale_after_days,
+        )
+        return TaskQueryRepository.search_stage(stage.stage_id, self.filters, self.sort_strategy, context)
 
     # ---------- choices for the dropdowns ----------
 
