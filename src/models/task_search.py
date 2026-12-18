@@ -16,8 +16,8 @@ Rules from the SRS:
 """
 from datetime import date, datetime, timedelta, timezone
 
-from db import get_db
 from models.task import Task
+from repositories.task_query_repository import TaskQueryRepository
 
 # URL parameter names, in the order they appear in the filter bar
 PARAMS = ("q", "assignee", "label", "priority", "due", "status", "sort")
@@ -32,21 +32,16 @@ STATUS_CHOICES = {
     "blocked": "Blocked",
     "stale": "Stale",
 }
-# key -> (label shown in the dropdown, ORDER BY clause). The default keeps the board order.
+# key -> (label shown in the dropdown,). The default keeps the board order;
+# the matching ORDER BY clauses are in TaskQueryRepository.
 SORTS = {
-    "position": ("Board order", "t.position, t.task_id"),
-    "priority": ("Priority (high first)",
-                 "CASE t.priority WHEN 'High' THEN 0 WHEN 'Medium' THEN 1 ELSE 2 END, t.position, t.task_id"),
-    "due": ("Due date (soonest first)", "t.due_date IS NULL, t.due_date, t.position, t.task_id"),
-    "newest": ("Newest first", "t.created_at DESC, t.task_id DESC"),
-    "title": ("Title (A to Z)", "t.title COLLATE NOCASE, t.task_id"),
+    "position": ("Board order",),
+    "priority": ("Priority (high first)",),
+    "due": ("Due date (soonest first)",),
+    "newest": ("Newest first",),
+    "title": ("Title (A to Z)",),
 }
 DEFAULT_SORT = "position"
-
-
-def _escape_like(text):
-    """Make %, _ and \\ in the user's keyword match literally."""
-    return text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
 
 
 def _positive_int(text):
@@ -124,69 +119,39 @@ class TaskSearch:
         if is_completion_stage and (self.due in ("overdue", "week") or self.status == "stale"):
             return []
 
-        sql = ["SELECT t.* FROM tasks t WHERE t.stage_id = ?"]
-        params = [stage.stage_id]
-
-        if self.q:
-            pattern = f"%{_escape_like(self.q)}%"
-            # SQLite LIKE ignores case for English letters, as FR-18 requires
-            sql.append("AND (t.title LIKE ? ESCAPE '\\' OR COALESCE(t.description, '') LIKE ? ESCAPE '\\')")
-            params += [pattern, pattern]
-
-        if self.assignee == "none":
-            sql.append("AND t.assignee_id IS NULL")
-        elif self.assignee_id is not None:
-            sql.append("AND t.assignee_id = ?")
-            params.append(self.assignee_id)
-
-        if self.label_id is not None:
-            sql.append("AND EXISTS (SELECT 1 FROM task_labels tl WHERE tl.task_id = t.task_id AND tl.label_id = ?)")
-            params.append(self.label_id)
-
-        if self.priority:
-            sql.append("AND t.priority = ?")
-            params.append(self.priority)
-
         today = today or date.today()
+        criteria = {"keyword": self.q, "priority": self.priority, "sort": self.sort}
+        if self.assignee == "none":
+            criteria["unassigned"] = True
+        elif self.assignee_id is not None:
+            criteria["assignee_id"] = self.assignee_id
+        if self.label_id is not None:
+            criteria["label_id"] = self.label_id
+
         if self.due == "none":
-            sql.append("AND t.due_date IS NULL")
+            criteria["no_due_date"] = True
         elif self.due == "overdue":
             # overdue once the due day has ended (same rule as Task.isOverdue)
-            sql.append("AND t.due_date IS NOT NULL AND t.due_date < ?")
-            params.append(today.isoformat())
+            criteria["due_before"] = today.isoformat()
         elif self.due == "week":
-            sql.append("AND t.due_date BETWEEN ? AND ?")
-            params += [today.isoformat(), (today + timedelta(days=7)).isoformat()]
+            criteria["due_between"] = (today.isoformat(), (today + timedelta(days=7)).isoformat())
 
         if self.status == "blocked":
-            sql.append("AND t.is_blocked = 1")
+            criteria["blocked"] = True
         elif self.status == "stale":
             now = now or datetime.now(timezone.utc).replace(tzinfo=None)  # last_activity_at is stored in UTC
-            cutoff = now - timedelta(days=stale_after_days)
-            sql.append("AND t.last_activity_at <= ?")
-            params.append(cutoff.strftime("%Y-%m-%d %H:%M:%S"))
+            criteria["inactive_since"] = (now - timedelta(days=stale_after_days)).strftime("%Y-%m-%d %H:%M:%S")
 
-        sql.append("ORDER BY " + SORTS[self.sort][1])
-        rows = get_db().execute(" ".join(sql), params).fetchall()
-        return [Task.from_row(r) for r in rows]
+        return TaskQueryRepository.search_stage(stage.stage_id, **criteria)
 
     # ---------- choices for the dropdowns ----------
 
     @staticmethod
     def assigneeChoices(board_id):
         """Returns: list of {user_id, name}: the board's Owner and Team Members (who can be assigned)."""
-        rows = get_db().execute(
-            "SELECT u.user_id, u.name FROM board_memberships bm JOIN users u ON u.user_id = bm.user_id "
-            "WHERE bm.board_id = ? AND bm.role IN ('owner', 'member') ORDER BY u.name",
-            (board_id,),
-        ).fetchall()
-        return [dict(r) for r in rows]
+        return TaskQueryRepository.assignee_choices(board_id)
 
     @staticmethod
     def labelChoices(board_id):
         """Returns: list of {label_id, name, colour} for the board (labels come from FR-17)."""
-        rows = get_db().execute(
-            "SELECT label_id, name, colour FROM labels WHERE board_id = ? ORDER BY name COLLATE NOCASE",
-            (board_id,),
-        ).fetchall()
-        return [dict(r) for r in rows]
+        return TaskQueryRepository.label_choices(board_id)

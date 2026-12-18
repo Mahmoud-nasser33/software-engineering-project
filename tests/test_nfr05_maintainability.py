@@ -54,6 +54,17 @@ def test_controllers_run_no_queries():
     assert found == [], "Controllers must call model methods, not SQL:\n" + "\n".join(found)
 
 
+# Bonus 1C: models whose SQL has moved into src/repositories. Add your model file here
+# when your repository is merged; when every model is listed, 1C is complete.
+MODELS_WITHOUT_SQL = ["base.py", "stage.py", "task_search.py"]
+
+
+@pytest.mark.parametrize("name", MODELS_WITHOUT_SQL)
+def test_migrated_models_run_no_queries(name):
+    found = sql_lines(os.path.join(SRC, "models", name))
+    assert found == [], "Move these queries into a repository:\n" + "\n".join(found)
+
+
 def test_the_check_recognises_sql_but_not_html():
     assert SQL.search("rows = get_db().execute('SELECT * FROM tasks')")
     assert SQL.search("UPDATE tasks SET title = ?")
