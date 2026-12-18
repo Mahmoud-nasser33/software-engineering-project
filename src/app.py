@@ -1,78 +1,83 @@
-"""Application Factory (Bonus 1B).
+"""Application entry point.
 
-Owner: Member C
+Creates the Flask app, loads the settings, connects the database and registers
+one blueprint per feature area (see Design Document, Section 3.2).
 
-create_app(config_name) builds a new, fully set-up Flask app each time it is
-called: it loads the settings for the chosen environment, connects the
-DatabaseManager (db.py), registers one blueprint per feature area (Design
-Document, Section 3.2) and the error pages. Nothing is created at import time,
-so tests, the development server and gunicorn each get their own app.
-
-    create_app("development")   python app.py, flask --app app ...
-    create_app("testing")       pytest (tests/conftest.py)
-    create_app("production")    Docker: gunicorn "app:create_app('production')"
-
-Without a name the FLASK_CONFIG environment variable is used (default "development").
+Run with:  python app.py   (from inside the src folder)
 """
-import os
+import logging
+from logging.handlers import RotatingFileHandler
 
-from flask import Flask, render_template, session
+from flask import Flask, render_template, request, session
 
-from config import config_by_name
-from db import DatabaseManager
+import db
+from config import Config
+from controllers.admin import admin_bp
+from controllers.auth import auth_bp
+from controllers.boards import boards_bp
+from controllers.dashboard import dashboard_bp
+from controllers.tasks import tasks_bp
+from controllers import stages  # noqa: F401  attaches the stage and Board View routes to boards_bp
 
 
-def create_app(config_name=None, overrides=None):
-    """Returns: a new Flask app.
+# NOTE FOR MEMBERS A AND C (Member B, FR-06 and NFR-04 added to this file):
+# - configure_logging(), the 400 / 405 / 500 error handlers and the invitation_badge context
+#   processor live in create_app(). If you rewrite create_app() (Member C, bonus 1B
+#   create_app(config_name)) keep all of them. The tests in tests/test_error_handling.py and
+#   tests/test_invitations.py check them.
+# - tests/test_error_handling.py turns PROPAGATE_EXCEPTIONS off on the test app to see the 500 page.
 
-    config_name: "development", "testing" or "production" (a config class is
-    also accepted, for older code). overrides: extra settings applied before
-    the database is connected, e.g. {"DATABASE": path} in a test.
+
+def configure_logging(app):
+    """NFR-04: errors are written to the log with the request and the full traceback.
+
+    The log goes to stderr (so `docker logs` shows it) and, when LOG_FILE is set,
+    also to a rotating file.
     """
-    config_class = _config_class(config_name)
+    formatter = logging.Formatter("%(asctime)s %(levelname)s [%(name)s] %(message)s")
+    if not any(getattr(h, "_kanban", False) for h in app.logger.handlers):
+        stream = logging.StreamHandler()
+        stream.setFormatter(formatter)
+        stream._kanban = True
+        app.logger.addHandler(stream)
+    log_file = app.config.get("LOG_FILE")
+    if log_file and not any(isinstance(h, RotatingFileHandler) for h in app.logger.handlers):
+        file_handler = RotatingFileHandler(log_file, maxBytes=1_000_000, backupCount=3, encoding="utf-8")
+        file_handler.setFormatter(formatter)
+        app.logger.addHandler(file_handler)
+    app.logger.setLevel(logging.INFO)
 
+
+def create_app(config_class=Config):
     app = Flask(__name__)
     app.config.from_object(config_class)
-    app.config.update(overrides or {})
-    config_class.init_app(app)
+    configure_logging(app)
 
-    DatabaseManager.instance().init_app(app)
-    _register_blueprints(app)
-    _register_request_hooks(app)
-    _register_error_pages(app)
-    return app
+    db.init_app(app)
 
+    app.register_blueprint(auth_bp)
+    app.register_blueprint(dashboard_bp)
+    app.register_blueprint(boards_bp)
+    app.register_blueprint(tasks_bp)
+    app.register_blueprint(admin_bp)
 
-def _config_class(config_name):
-    if isinstance(config_name, type):
-        return config_name
-    name = (config_name or os.environ.get("FLASK_CONFIG") or "development").lower()
-    if name not in config_by_name:
-        raise ValueError(f"Unknown configuration {name!r}. Use one of: {', '.join(config_by_name)}.")
-    return config_by_name[name]
-
-
-def _register_blueprints(app):
-    # imported here, not at the top, so importing app.py never builds routes or touches the database
-    from controllers.admin import admin_bp
-    from controllers.auth import auth_bp
-    from controllers.boards import boards_bp
-    from controllers.dashboard import dashboard_bp
-    from controllers.tasks import tasks_bp
-    from controllers import stages  # noqa: F401  attaches the stage and Board View routes to boards_bp
-
-    for blueprint in (auth_bp, dashboard_bp, boards_bp, tasks_bp, admin_bp):
-        app.register_blueprint(blueprint)
-
-
-def _register_request_hooks(app):
     @app.before_request
     def keep_session_alive():
         # FR-01: the 30-minute limit counts from the last request, not from login
         session.permanent = True
 
+    @app.context_processor
+    def invitation_badge():
+        """FR-06: the number on the Invitations link in the header."""
+        if "user_id" not in session:
+            return {}
+        from models.invitation import Invitation
+        try:
+            return {"pending_invitation_count": len(Invitation.pendingFor(session["user_id"]))}
+        except Exception:  # the header must never break a page
+            app.logger.exception("Could not count pending invitations")
+            return {}
 
-def _register_error_pages(app):
     @app.errorhandler(403)
     def forbidden(_error):
         return render_template("errors/403.html"), 403
@@ -81,7 +86,30 @@ def _register_error_pages(app):
     def not_found(_error):
         return render_template("errors/404.html"), 404
 
+    @app.errorhandler(400)
+    def bad_request(_error):
+        return render_template("errors/400.html"), 400
+
+    @app.errorhandler(405)
+    def method_not_allowed(_error):
+        return render_template("errors/405.html"), 405
+
+    @app.errorhandler(500)
+    def server_error(error):
+        """NFR-04: a friendly page instead of a stack trace; the details go to the log.
+
+        db.transaction() has already rolled back any half-finished change.
+        """
+        app.logger.error(
+            "Unhandled error on %s %s (user %s): %r", request.method, request.path,
+            session.get("user_id"), getattr(error, "original_exception", error),
+            exc_info=getattr(error, "original_exception", None) or True,
+        )
+        db.close_db()
+        return render_template("errors/500.html"), 500
+
+    return app
+
 
 if __name__ == "__main__":
-    application = create_app("development")
-    application.run(debug=application.config["DEBUG"])
+    create_app().run(debug=True)
