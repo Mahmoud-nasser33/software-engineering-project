@@ -31,4 +31,4 @@ EXPOSE 8000
 # gunicorn instead of the Flask development server. --preload creates the app once
 # before the workers start, so the database is built only once on the first run.
 CMD ["gunicorn", "--chdir", "src", "--bind", "0.0.0.0:8000", "--workers", "2", "--preload", \
-     "--access-logfile", "-", "app:create_app('production')"]
+     "--access-logfile", "-", "app:create_app()"]
