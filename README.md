@@ -10,10 +10,10 @@ Built with Python, Flask and SQLite following the Model–View–Controller patt
 
 | Member | Name | Feature area |
 | --- | --- | --- |
-| A | | Accounts and access |
-| B | | Boards, tasks and history |
-| C | | Skeleton, stages and task flow |
-| D | | Task details |
+| Jana | | Accounts and access |
+| Sakr | | Boards, tasks and history |
+| Amar | | Skeleton, stages and task flow |
+| Sara | | Task details |
 
 ## Run it locally
 
