@@ -45,7 +45,8 @@ A quick way to make a secret key: `python -c "import secrets; print(secrets.toke
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
-| `SECRET_KEY` | a development-only value | Signs the session cookie. Always set a long random value; never deploy with the default. |
+| `SECRET_KEY` | none in Docker (the container stops with an error if it is missing); a development-only value locally | Signs the session cookie. Must be long and random. |
+| `FLASK_CONFIG` | `development` | Settings used when `create_app()` gets no name: `development`, `testing` or `production`. The Docker image always uses `production`. |
 | `DATABASE_PATH` | `src/kanban.db` locally, `/data/kanban.db` in Docker | Path of the SQLite file |
 
 ## Continuous integration

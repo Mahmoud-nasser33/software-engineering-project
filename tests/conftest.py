@@ -1,20 +1,17 @@
 """Shared test fixtures.
 
-Every test gets its own app with a fresh database file in a temporary folder,
-so tests never touch the real kanban.db and never affect each other.
+Every test gets its own app from the Application Factory, create_app("testing"),
+with a fresh database file in pytest's temporary folder, so tests never touch
+the real kanban.db and never affect each other.
 """
 import pytest
 
 from app import create_app
-from config import TestConfig
 
 
 @pytest.fixture
 def app(tmp_path):
-    class Config(TestConfig):
-        DATABASE = str(tmp_path / "test.db")
-
-    app = create_app(Config)
+    app = create_app("testing", {"DATABASE": str(tmp_path / "test.db")})
     yield app
 
 
