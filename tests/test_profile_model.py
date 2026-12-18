@@ -30,7 +30,7 @@ def test_update_profile_changes_the_name_and_rejects_empty(user):
     assert User.get(user.user_id).name == "Jana Ahmed"
     with pytest.raises(ValueError):
         user.updateProfile("   ")
-        
+
 
 def test_reset_password_needs_no_old_password_but_checks_length(user):
     with pytest.raises(ValueError):
