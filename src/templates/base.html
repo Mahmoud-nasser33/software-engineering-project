@@ -16,6 +16,9 @@
     </a>
     <nav class="appbar-nav">
       {% if session.get('user_id') %}
+              {% if session.get('system_role') == 'admin' %}
+                <a href="{{ url_for('admin.users') }}">Admin</a>
+              {% endif %}
         <a href="{{ url_for('dashboard.home') }}">Dashboard</a>
         <a href="{{ url_for('boards.list_boards') }}">Boards</a>
         {# TODO: Invitations (FR-06), FAQ, Admin for admins only (FR-21) #}

@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% block title %}User management · Team Kanban{% endblock %}
+{% block head %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}">
+{% endblock %}
+
+{% block content %}
+  <div class="list-head">
+    <div>
+      <h1>User management</h1>
+      <p class="muted">Admin only. Admins do not get access to boards they are not members of.</p>
+    </div>
+    <span class="pill pill-muted">{{ people|length }} shown</span>
+  </div>
+
+  <form class="card admin-filters" method="get">
+    <div>
+      <label for="q">Search</label>
+      <input id="q" name="q" value="{{ q }}" placeholder="Name or email">
+    </div>
+    <div>
+      <label for="status">Status</label>
+      <select id="status" name="status">
+        <option value="">All statuses</option>
+        <option value="active" {% if status == 'active' %}selected{% endif %}>Active</option>
+        <option value="deactivated" {% if status == 'deactivated' %}selected{% endif %}>Deactivated</option>
+      </select>
+    </div>
+    <div>
+      <label for="role">Role</label>
+      <select id="role" name="role">
+        <option value="">All roles</option>
+        {% for r in roles %}
+          <option value="{{ r }}" {% if role == r %}selected{% endif %}>{{ r|capitalize }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <button class="btn btn-primary" type="submit">Filter</button>
+  </form>
+
+  <section class="card admin-table-wrap">
+    {% if people %}
+      <table class="admin-table">
+        <thead>
+          <tr><th>Name</th><th>Email</th><th>System role</th><th>Status</th><th>Registered</th><th>Action</th></tr>
+        </thead>
+        <tbody>
+          {% for person in people %}
+            <tr class="{% if not person.is_active %}is-deactivated{% endif %}">
+              <td>{{ person.name }}{% if person.user_id == me %} <span class="muted">(you)</span>{% endif %}</td>
+              <td>{{ person.email }}</td>
+              <td>
+                <form class="inline-form" method="post" action="{{ url_for('admin.set_role', user_id=person.user_id) }}">
+                  <select name="role" aria-label="System role of {{ person.name }}">
+                    {% for r in roles %}
+                      <option value="{{ r }}" {% if r == person.system_role %}selected{% endif %}>{{ r|capitalize }}</option>
+                    {% endfor %}
+                  </select>
+                  <button class="btn btn-secondary" type="submit">Save</button>
+                </form>
+              </td>
+              <td>
+                {% if person.is_active %}
+                  <span class="pill pill-done">Active</span>
+                {% else %}
+                  <span class="pill pill-muted">Deactivated</span>
+                {% endif %}
+              </td>
+              <td>{{ (person.created_at|string)[:10] }}</td>
+              <td>
+                {% if person.user_id == me %}
+                  <button class="btn btn-secondary" type="button" disabled title="You cannot deactivate your own account">Deactivate</button>
+                {% elif person.is_active %}
+                  <details class="confirm">
+                    <summary class="btn btn-danger">Deactivate</summary>
+                    <form method="post" action="{{ url_for('admin.set_active', user_id=person.user_id) }}">
+                      <input type="hidden" name="active" value="0">
+                      <p class="hint">{{ person.name }} will not be able to log in until reactivated. Their boards, tasks and history are kept.</p>
+                      <button class="btn btn-danger" type="submit">Yes, deactivate</button>
+                    </form>
+                  </details>
+                {% else %}
+                  <form method="post" action="{{ url_for('admin.set_active', user_id=person.user_id) }}">
+                    <input type="hidden" name="active" value="1">
+                    <button class="btn btn-secondary" type="submit">Reactivate</button>
+                  </form>
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% else %}
+      <p class="muted">No accounts match these filters.</p>
+    {% endif %}
+  </section>
+{% endblock %}
