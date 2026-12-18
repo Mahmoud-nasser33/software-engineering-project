@@ -26,6 +26,7 @@ import click
 from flask import current_app, g
 
 SCHEMA_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "db")
+MIGRATIONS_DIR = os.path.join(SCHEMA_DIR, "migrations")
 
 
 class DatabaseManager:
@@ -100,15 +101,32 @@ class DatabaseManager:
             with open(os.path.join(SCHEMA_DIR, name), encoding="utf-8") as f:
                 conn.executescript(f.read())
         conn.commit()
+        self.apply_migrations()
+
+    def apply_migrations(self):
+        """Run every db/migrations/*.sql file in name order.
+
+        Tables added after the first release (the bonus FRs) are created here,
+        so an existing database gets them without losing its data. Each file
+        must be idempotent (CREATE TABLE IF NOT EXISTS ...).
+        """
+        conn = self.connection()
+        for name in sorted(os.listdir(MIGRATIONS_DIR)):
+            if name.endswith(".sql"):
+                with open(os.path.join(MIGRATIONS_DIR, name), encoding="utf-8") as f:
+                    conn.executescript(f.read())
+        conn.commit()
 
     def init_app(self, app):
         """Connect the manager to an app made by create_app()."""
         app.teardown_appcontext(self.close)
         app.cli.add_command(init_db_command)
-        # first run: the database file does not exist yet, so build it from schema.sql
-        if not os.path.exists(app.config["DATABASE"]):
-            with app.app_context():
+        with app.app_context():
+            if not os.path.exists(app.config["DATABASE"]):
+                # first run: build the database from schema.sql
                 self.create_schema()
+            else:
+                self.apply_migrations()
 
 
 # ---------- module functions kept for the code written before the refactor ----------

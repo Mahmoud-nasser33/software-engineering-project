@@ -7,6 +7,7 @@ EXPECTED_TABLES = {
     "users", "password_reset_tokens", "board_templates", "boards", "board_memberships",
     "invitations", "stages", "tasks", "checklist_items", "labels", "task_labels",
     "comments", "comment_mentions", "activity_log",
+    "task_dependencies",  # FR-25 (bonus), from db/migrations
 }
 
 
