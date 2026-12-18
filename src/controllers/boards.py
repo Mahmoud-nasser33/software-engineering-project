@@ -13,10 +13,23 @@ from models.activity_log import MAX_LIMIT, PAGE_SIZE, ActivityLog
 from models.board import Board
 from models.board_membership import BoardMembership
 from models.board_template import BoardTemplate
+from models.invitation import INVITABLE_ROLES, Invitation
+from models.user import User
 
 boards_bp = Blueprint("boards", __name__, url_prefix="/boards")
 
-# TODO (B, Phase 5): /<board_id>/members, invitations                -> FR-06, FR-07
+# NOTE FOR OTHER MEMBERS (added by Member B in Phase 5, FR-06 / FR-07):
+# - New routes in this file: /boards/invitations (+ accept / decline), /<id>/invitations,
+#   /<id>/members, /<id>/members/<user_id>/role|remove, /<id>/transfer, /<id>/leave.
+#   Do not reuse these paths. If you add a route with another <int:board_id> path, keep it
+#   different from these.
+# - controllers/stages.py (Member C) still attaches its routes to boards_bp by import, so every
+#   url_for("boards.show_board" / "boards.board_settings" / ...) keeps working. If that file is
+#   ever moved to its own blueprint (bonus 1A) every such url_for in templates and controllers
+#   must be renamed together.
+# - Leaving or removing a member unassigns their tasks inside BoardMembership (models/board_membership.py).
+#   Member D: when Task.unassignMember() exists, call it from there (see the NOTE in that file).
+
 # TODO (C): /<board_id>/settings stages: add, rename, reorder, delete -> FR-08
 # TODO (C): stage WIP limit, stale threshold                         -> FR-09, FR-14
 
@@ -173,3 +186,208 @@ def activity_log(board_id):
         user_filter=user_filter, action_filter=action_filter,
         filtered=user_filter is not None or action_filter is not None,
     )
+
+
+# ---------- FR-06: invitations ----------
+
+@boards_bp.route("/invitations")
+@login_required
+def my_invitations():
+    """The invitations waiting for an answer from the logged-in user (UC: accept or decline)."""
+    return render_template("invitations.html", invitations=Invitation.pendingFor(session["user_id"]))
+
+
+@boards_bp.route("/invitations/<int:invitation_id>/accept", methods=["POST"])
+@login_required
+def accept_invitation(invitation_id):
+    invitation = _own_invitation_or_404(invitation_id)
+    try:
+        with transaction():
+            invitation.accept()
+            ActivityLog.record(invitation.board_id, session["user_id"], "member_joined",
+                               f"Joined the board as {_role_label(invitation.role)}")
+    except ValueError as error:
+        flash(str(error), "error")
+        return redirect(url_for("boards.my_invitations"))
+    flash("You joined the board.", "success")
+    return redirect(url_for("boards.show_board", board_id=invitation.board_id))
+
+
+@boards_bp.route("/invitations/<int:invitation_id>/decline", methods=["POST"])
+@login_required
+def decline_invitation(invitation_id):
+    invitation = _own_invitation_or_404(invitation_id)
+    try:
+        with transaction():
+            invitation.decline()
+    except ValueError as error:
+        flash(str(error), "error")
+    else:
+        flash("Invitation declined.", "success")
+    return redirect(url_for("boards.my_invitations"))
+
+
+@boards_bp.route("/<int:board_id>/invitations", methods=["POST"])
+@board_role("owner")
+def invite_member(board_id):
+    """The Board Owner invites an existing user by email (unknown email or a current member is an error)."""
+    board = _board_or_404(board_id)
+    if board.is_archived:
+        return _archived_members_redirect(board_id)
+    try:
+        with transaction():
+            invitation = Invitation.create(
+                board_id, session["user_id"], request.form.get("email"), request.form.get("role"))
+            ActivityLog.record(board_id, session["user_id"], "member_invited",
+                               f"Invited {request.form.get('email', '').strip()} as {_role_label(invitation.role)}")
+    except ValueError as error:
+        flash(str(error), "error")
+    else:
+        flash("Invitation sent. It expires in 7 days.", "success")
+    return redirect(url_for("boards.members", board_id=board_id))
+
+
+@boards_bp.route("/<int:board_id>/invitations/<int:invitation_id>/cancel", methods=["POST"])
+@board_role("owner")
+def cancel_invitation(board_id, invitation_id):
+    invitation = Invitation.get(invitation_id)
+    if invitation is None or invitation.board_id != board_id:
+        abort(404)
+    try:
+        with transaction():
+            invitation.cancel()
+    except ValueError as error:
+        flash(str(error), "error")
+    else:
+        flash("Invitation cancelled.", "success")
+    return redirect(url_for("boards.members", board_id=board_id))
+
+
+# ---------- FR-07: team members ----------
+
+@boards_bp.route("/<int:board_id>/members")
+@board_role()
+def members(board_id):
+    """Everyone on the board. The Owner also sees the controls and the open invitations."""
+    board = _board_or_404(board_id)
+    membership = BoardMembership.find(board_id, session["user_id"])
+    return render_template(
+        "members.html", board=board, membership=membership,
+        members=BoardMembership.members(board_id),
+        invitations=Invitation.pendingForBoard(board_id) if membership.isOwner() else [],
+        invitable_roles=INVITABLE_ROLES,
+    )
+
+
+@boards_bp.route("/<int:board_id>/members/<int:user_id>/role", methods=["POST"])
+@board_role("owner")
+def change_member_role(board_id, user_id):
+    board = _board_or_404(board_id)
+    if board.is_archived:
+        return _archived_members_redirect(board_id)
+    target = _member_or_404(board_id, user_id)
+    try:
+        with transaction():
+            unassigned = target.changeRole(request.form.get("role"))
+            ActivityLog.record(board_id, session["user_id"], "member_role_changed",
+                               f"Changed the role of {_name_of(user_id)} to {_role_label(target.role)}")
+    except ValueError as error:
+        flash(str(error), "error")
+    else:
+        note = f" {unassigned} task(s) were unassigned." if unassigned else ""
+        flash(f"Role saved.{note}", "success")
+    return redirect(url_for("boards.members", board_id=board_id))
+
+
+@boards_bp.route("/<int:board_id>/members/<int:user_id>/remove", methods=["POST"])
+@board_role("owner")
+def remove_member(board_id, user_id):
+    board = _board_or_404(board_id)
+    if board.is_archived:
+        return _archived_members_redirect(board_id)
+    target = _member_or_404(board_id, user_id)
+    name = _name_of(user_id)
+    try:
+        with transaction():
+            unassigned = target.remove()
+            ActivityLog.record(board_id, session["user_id"], "member_removed",
+                               f"Removed {name} from the board")
+    except ValueError as error:
+        flash(str(error), "error")
+    else:
+        note = f" {unassigned} task(s) were unassigned." if unassigned else ""
+        flash(f"{name} was removed from the board.{note}", "success")
+    return redirect(url_for("boards.members", board_id=board_id))
+
+
+@boards_bp.route("/<int:board_id>/transfer", methods=["POST"])
+@board_role("owner")
+def transfer_ownership(board_id):
+    board = _board_or_404(board_id)
+    if board.is_archived:
+        return _archived_members_redirect(board_id)
+    new_owner_id = _int_or_none(request.form.get("new_owner_id"))
+    owner = BoardMembership.find(board_id, session["user_id"])
+    try:
+        if new_owner_id is None:
+            raise ValueError("Choose the member who becomes the new owner.")
+        with transaction():
+            owner.transferOwnership(new_owner_id)
+            ActivityLog.record(board_id, session["user_id"], "ownership_transferred",
+                               f"Transferred ownership of the board to {_name_of(new_owner_id)}")
+    except ValueError as error:
+        flash(str(error), "error")
+        return redirect(url_for("boards.members", board_id=board_id))
+    flash("Ownership transferred. You are now a Team Member of this board.", "success")
+    return redirect(url_for("boards.members", board_id=board_id))
+
+
+@boards_bp.route("/<int:board_id>/leave", methods=["POST"])
+@board_role()
+def leave_board(board_id):
+    """Any member may leave; the Owner must transfer ownership first. Their tasks become unassigned."""
+    board = _board_or_404(board_id)
+    membership = BoardMembership.find(board_id, session["user_id"])
+    name = _name_of(session["user_id"])
+    try:
+        with transaction():
+            membership.leave()
+            ActivityLog.record(board_id, session["user_id"], "member_left", f"{name} left the board")
+    except ValueError as error:
+        flash(str(error), "error")
+        return redirect(url_for("boards.members", board_id=board_id))
+    flash(f'You left "{board.name}".', "success")
+    return redirect(url_for("boards.list_boards"))
+
+
+# ---------- helpers for FR-06 / FR-07 ----------
+
+def _own_invitation_or_404(invitation_id):
+    """An invitation can only be answered by the person it was sent to."""
+    invitation = Invitation.get(invitation_id)
+    if invitation is None:
+        abort(404)
+    if invitation.invitee_id != session["user_id"]:
+        abort(403)
+    return invitation
+
+
+def _member_or_404(board_id, user_id):
+    membership = BoardMembership.find(board_id, user_id)
+    if membership is None:
+        abort(404)
+    return membership
+
+
+def _name_of(user_id):
+    user = User.get(user_id)
+    return user.name if user else "a user"
+
+
+def _role_label(role):
+    return {"owner": "Board Owner", "member": "Team Member", "viewer": "Viewer"}.get(role, role)
+
+
+def _archived_members_redirect(board_id):
+    flash("This board is archived and read-only. Restore it to change its members.", "error")
+    return redirect(url_for("boards.members", board_id=board_id))
