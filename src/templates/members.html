@@ -1,0 +1,116 @@
+{% extends "base.html" %}
+{# Members tab (FR-06 invitations, FR-07 member management). Owner sees the controls; everyone sees the list. #}
+{% block title %}Members · {{ board.name }} · Team Kanban{% endblock %}
+
+{% block content %}
+  {% set active_tab = "members" %}
+  {% include "_board_header.html" %}
+  {% set is_owner = membership.role == 'owner' %}
+
+  <div class="settings-grid">
+    <section class="card members-card" aria-labelledby="members-title">
+      <h2 id="members-title">Members ({{ members | length }})</h2>
+      <ul class="member-list">
+        {% for m in members %}
+          <li class="member-row">
+            <div class="member-who">
+              <b>{{ m.name }}</b>{% if m.user_id == session.get('user_id') %} <span class="muted">(you)</span>{% endif %}
+              <div class="muted">{{ m.email }}</div>
+            </div>
+            {% if is_owner and m.role != 'owner' and not board.is_archived %}
+              <form method="post" class="member-role-form"
+                    action="{{ url_for('boards.change_member_role', board_id=board.board_id, user_id=m.user_id) }}">
+                <label class="sr-only" for="role-{{ m.user_id }}">Role of {{ m.name }}</label>
+                <select id="role-{{ m.user_id }}" name="role">
+                  <option value="member" {% if m.role == 'member' %}selected{% endif %}>Team Member</option>
+                  <option value="viewer" {% if m.role == 'viewer' %}selected{% endif %}>Viewer</option>
+                </select>
+                <button class="btn btn-secondary" type="submit">Save</button>
+              </form>
+              <form method="post" data-confirm="Remove {{ m.name }} from this board? Their tasks become unassigned."
+                    onsubmit="return confirm(this.dataset.confirm);"
+                    action="{{ url_for('boards.remove_member', board_id=board.board_id, user_id=m.user_id) }}">
+                <button class="btn btn-danger" type="submit">Remove</button>
+              </form>
+            {% else %}
+              <span class="pill pill-role">{{ {'owner': 'Board Owner', 'member': 'Team Member', 'viewer': 'Viewer'}[m.role] }}</span>
+            {% endif %}
+          </li>
+        {% endfor %}
+      </ul>
+    </section>
+
+    {% if is_owner and not board.is_archived %}
+      <section class="card" aria-labelledby="invite-title">
+        <h2 id="invite-title">Invite someone</h2>
+        <p class="muted">The person must already have an account. The invitation expires after 7 days.</p>
+        <form method="post" class="invite-form" action="{{ url_for('boards.invite_member', board_id=board.board_id) }}">
+          <div>
+            <label for="invite-email">Email address</label>
+            <input id="invite-email" name="email" type="email" required placeholder="name@example.com">
+          </div>
+          <div>
+            <label for="invite-role">Role</label>
+            <select id="invite-role" name="role">
+              <option value="member">Team Member</option>
+              <option value="viewer">Viewer</option>
+            </select>
+          </div>
+          <button class="btn btn-primary" type="submit">Send invitation</button>
+        </form>
+
+        {% if invitations %}
+          <h3>Waiting for an answer</h3>
+          <ul class="member-list">
+            {% for inv in invitations %}
+              <li class="member-row">
+                <div class="member-who">
+                  <b>{{ inv.invitee_name }}</b> <span class="muted">{{ inv.invitee_email }}</span>
+                  <div class="muted">{{ inv.role | capitalize }} · expires {{ inv.expires_at[:10] }}</div>
+                </div>
+                <form method="post"
+                      action="{{ url_for('boards.cancel_invitation', board_id=board.board_id, invitation_id=inv.invitation_id) }}">
+                  <button class="btn btn-secondary" type="submit">Cancel</button>
+                </form>
+              </li>
+            {% endfor %}
+          </ul>
+        {% endif %}
+      </section>
+    {% endif %}
+
+    {% if is_owner and not board.is_archived and members | length > 1 %}
+      <section class="card" aria-labelledby="transfer-title">
+        <h2 id="transfer-title">Transfer ownership</h2>
+        <p class="muted">The new owner takes over the board settings. You become a Team Member.</p>
+        <form method="post" class="invite-form" data-confirm="Transfer ownership of this board?"
+              onsubmit="return confirm(this.dataset.confirm);"
+              action="{{ url_for('boards.transfer_ownership', board_id=board.board_id) }}">
+          <div>
+            <label for="new-owner">New owner</label>
+            <select id="new-owner" name="new_owner_id" required>
+              {% for m in members if m.role != 'owner' %}
+                <option value="{{ m.user_id }}">{{ m.name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <button class="btn btn-secondary" type="submit">Transfer ownership</button>
+        </form>
+      </section>
+    {% endif %}
+
+    <section class="card" aria-labelledby="leave-title">
+      <h2 id="leave-title">Leave this board</h2>
+      {% if is_owner %}
+        <p class="muted">You are the Board Owner. Transfer ownership to another member before you can leave.</p>
+        <button class="btn btn-danger" type="button" disabled>Leave board</button>
+      {% else %}
+        <p class="muted">Your tasks on this board become unassigned. You can only come back with a new invitation.</p>
+        <form method="post" data-confirm="Leave “{{ board.name }}”?" onsubmit="return confirm(this.dataset.confirm);"
+              action="{{ url_for('boards.leave_board', board_id=board.board_id) }}">
+          <button class="btn btn-danger" type="submit">Leave board</button>
+        </form>
+      {% endif %}
+    </section>
+  </div>
+{% endblock %}
