@@ -2,17 +2,27 @@
 
 Each model maps to one table in db/schema.sql. A model object is built from a
 database row, so its attributes have the same names as the table's columns.
+
+Models hold the business rules; they do not run SQL themselves (Bonus 1C).
+A model with its own repository names it in REPOSITORY; every other model gets
+a generic repository with get / find / insert / update / delete from
+BaseRepository.for_model().
 """
-from db import get_db
+from repositories.base import BaseRepository
 
 
 class Model:
-    TABLE = ""      # table name, set by each subclass
-    ID = ""         # primary key column, set by each subclass
+    TABLE = ""          # table name, set by each subclass
+    ID = ""             # primary key column, set by each subclass
+    REPOSITORY = None   # the model's repository class, if it has one
 
     def __init__(self, **fields):
         for name, value in fields.items():
             setattr(self, name, value)
+
+    @classmethod
+    def repository(cls):
+        return cls.REPOSITORY or BaseRepository.for_model(cls)
 
     @classmethod
     def from_row(cls, row):
@@ -21,10 +31,7 @@ class Model:
     @classmethod
     def get(cls, record_id):
         """Return the object with this id, or None."""
-        row = get_db().execute(
-            f"SELECT * FROM {cls.TABLE} WHERE {cls.ID} = ?", (record_id,)
-        ).fetchone()
-        return cls.from_row(row)
+        return cls.repository().get(record_id)
 
     @property
     def id(self):

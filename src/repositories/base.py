@@ -25,6 +25,7 @@ against a strict pattern, so a mistake cannot turn into SQL injection.
 Repositories never commit. A controller wraps a request's writes in
 transaction() (see db.py), so a request saves everything or nothing (NFR-04).
 """
+import importlib
 import re
 
 from db import DatabaseManager
@@ -41,7 +42,10 @@ def _check_identifier(name):
 class BaseRepository:
     TABLE = ""     # table name, set by each subclass
     ID = ""        # primary key column, set by each subclass
-    MODEL = None   # model class built from each row; None returns plain sqlite3.Row objects
+    # model class built from each row; None returns plain sqlite3.Row objects.
+    # It may be given as a "module.Class" string, so a model can import its own
+    # repository without a circular import (models.stage <-> repositories.stage_repository).
+    MODEL = None
 
     # ---------- connection, from the Singleton ----------
 
@@ -52,10 +56,30 @@ class BaseRepository:
     # ---------- turning rows into models ----------
 
     @classmethod
+    def _model_class(cls):
+        if isinstance(cls.MODEL, str):
+            module_name, _, class_name = cls.MODEL.rpartition(".")
+            cls.MODEL = getattr(importlib.import_module(module_name), class_name)
+        return cls.MODEL
+
+    @classmethod
     def _to_model(cls, row):
-        if row is None or cls.MODEL is None:
+        model = cls._model_class()
+        if row is None or model is None:
             return row
-        return cls.MODEL(**dict(row))
+        return model(**dict(row))
+
+    @classmethod
+    def for_model(cls, model):
+        """Returns: a plain repository (generic CRUD only) for a model that has no repository of its own yet."""
+        cached = cls._generic.get(model)
+        if cached is None:
+            cached = type(f"{model.__name__}Repository", (BaseRepository,),
+                          {"TABLE": model.TABLE, "ID": model.ID, "MODEL": model})
+            cls._generic[model] = cached
+        return cached
+
+    _generic = {}
 
     # ---------- protected helpers for the subclasses' own queries ----------
 

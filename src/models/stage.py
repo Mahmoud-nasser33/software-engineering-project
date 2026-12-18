@@ -9,9 +9,11 @@ completion stage is never stored.
 Methods that change data do not commit: the controller wraps them in
 db.transaction(), so a request either saves everything or nothing (NFR-04).
 Rule violations raise ValueError with a message that can be shown to the user.
+
+All SQL lives in StageRepository (Bonus 1C); this class keeps the rules.
 """
-from db import get_db
 from models.base import Model
+from repositories.stage_repository import StageRepository
 
 MAX_NAME_LENGTH = 40
 
@@ -19,22 +21,18 @@ MAX_NAME_LENGTH = 40
 class Stage(Model):
     TABLE = "stages"
     ID = "stage_id"
+    REPOSITORY = StageRepository
 
     # ---------- queries ----------
 
     @classmethod
     def forBoard(cls, board_id):
         """Returns: list of the board's stages, left to right."""
-        rows = get_db().execute(
-            "SELECT * FROM stages WHERE board_id = ? ORDER BY position, stage_id", (board_id,)
-        ).fetchall()
-        return [cls.from_row(r) for r in rows]
+        return StageRepository.for_board(board_id)
 
     def taskCount(self):
         """Returns: int, the number of tasks in this stage."""
-        return get_db().execute(
-            "SELECT COUNT(*) FROM tasks WHERE stage_id = ?", (self.stage_id,)
-        ).fetchone()[0]
+        return StageRepository.task_count(self.stage_id)
 
     def isFull(self):
         """Returns: bool: wip_limit is set and taskCount() >= wip_limit (FR-09).
@@ -52,21 +50,16 @@ class Stage(Model):
         name = cls._clean_name(name)
         cls._check_unique(board_id, name)
         cls._check_wip_limit(wip_limit)
-        conn = get_db()
-        position = conn.execute(
-            "SELECT COALESCE(MAX(position), 0) + 1 FROM stages WHERE board_id = ?", (board_id,)
-        ).fetchone()[0]
-        stage_id = conn.execute(
-            "INSERT INTO stages (board_id, name, position, wip_limit) VALUES (?, ?, ?, ?)",
-            (board_id, name, position, wip_limit),
-        ).lastrowid
+        stage_id = StageRepository.insert(
+            board_id=board_id, name=name, position=StageRepository.next_position(board_id), wip_limit=wip_limit
+        )
         return cls.get(stage_id)
 
     def rename(self, name):
         """Returns: None; raises ValueError if the name is empty, too long or taken."""
         name = self._clean_name(name)
         self._check_unique(self.board_id, name, ignore_stage_id=self.stage_id)
-        get_db().execute("UPDATE stages SET name = ? WHERE stage_id = ?", (name, self.stage_id))
+        StageRepository.update(self.stage_id, name=name)
         self.name = name
 
     @classmethod
@@ -75,9 +68,7 @@ class Stage(Model):
         current = {s.stage_id for s in cls.forBoard(board_id)}
         if len(stage_ids) != len(current) or set(stage_ids) != current:
             raise ValueError("The new order must list every stage of this board once.")
-        conn = get_db()
-        for position, stage_id in enumerate(stage_ids, start=1):
-            conn.execute("UPDATE stages SET position = ? WHERE stage_id = ?", (position, stage_id))
+        StageRepository.set_positions(stage_ids)
 
     def delete(self):
         """Returns: None; refused while the stage holds tasks or is the board's only stage."""
@@ -87,7 +78,7 @@ class Stage(Model):
             raise ValueError(f'"{self.name}" still holds {count} {plural}. Move its {count} {plural} out first.')
         if len(Stage.forBoard(self.board_id)) == 1:
             raise ValueError("A board must keep at least one stage.")
-        get_db().execute("DELETE FROM stages WHERE stage_id = ?", (self.stage_id,))
+        StageRepository.delete(self.stage_id)
 
     # ---------- FR-09: WIP limit ----------
 
@@ -98,7 +89,7 @@ class Stage(Model):
         stage simply counts as full (UC-09, 3b). The controller shows the warning.
         """
         self._check_wip_limit(n)
-        get_db().execute("UPDATE stages SET wip_limit = ? WHERE stage_id = ?", (n, self.stage_id))
+        StageRepository.update(self.stage_id, wip_limit=n)
         self.wip_limit = n
 
     # ---------- validation helpers ----------
@@ -114,11 +105,7 @@ class Stage(Model):
 
     @staticmethod
     def _check_unique(board_id, name, ignore_stage_id=None):
-        taken = get_db().execute(
-            "SELECT 1 FROM stages WHERE board_id = ? AND name = ? COLLATE NOCASE AND stage_id IS NOT ?",
-            (board_id, name, ignore_stage_id),
-        ).fetchone()
-        if taken:
+        if StageRepository.name_taken(board_id, name, ignore_stage_id):
             raise ValueError(f'A stage named "{name}" already exists on this board.')
 
     @staticmethod
