@@ -58,14 +58,9 @@ def test_one_connection_per_request_with_foreign_keys_on(app):
 def test_each_app_uses_its_own_database(tmp_path):
     """The Singleton keeps no settings, so two apps never share data (no global state)."""
     from app import create_app
-    from config import TestConfig
 
-    def make(name):
-        class Config(TestConfig):
-            DATABASE = str(tmp_path / f"{name}.db")
-        return create_app(Config)
-
-    first, second = make("first"), make("second")
+    first = create_app("testing", {"DATABASE": str(tmp_path / "first.db")})
+    second = create_app("testing", {"DATABASE": str(tmp_path / "second.db")})
     with first.app_context():
         make_user("Only In First")
     with second.app_context():
