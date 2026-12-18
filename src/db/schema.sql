@@ -172,3 +172,5 @@ BEGIN SELECT RAISE(ABORT, 'activity_log is append-only'); END;
 CREATE TRIGGER activity_log_no_delete BEFORE DELETE ON activity_log
 WHEN EXISTS (SELECT 1 FROM boards WHERE board_id = OLD.board_id)
 BEGIN SELECT RAISE(ABORT, 'activity_log is append-only'); END;
+
+-- 15. task_dependencies (FR-25, bonus): see db/migrations/001_fr25_task_dependencies.sql
