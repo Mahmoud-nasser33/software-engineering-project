@@ -28,6 +28,18 @@ jobs:
       - name: Unit tests with coverage (at least 70%, NFR-05)
         run: pytest --cov=src --cov-report=term-missing --cov-fail-under=70
 
+      # Bonus 3: the app.test_client() integration tests and all other tests must cover
+      # at least 80% of the controllers and repositories. Uses the data from the run above.
+      - name: Coverage of controllers and repositories (at least 80%, Bonus 3)
+        shell: bash   # runs with -o pipefail, so a result under 80% still fails through the tee
+        run: |
+          coverage report --include="src/controllers/*,src/repositories/*" --show-missing --fail-under=80 \
+            | tee coverage-controllers-repositories.txt
+          echo '### Coverage: controllers and repositories' >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          cat coverage-controllers-repositories.txt >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+
   docker:
     name: Docker build and smoke test
     runs-on: ubuntu-latest
