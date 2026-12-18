@@ -35,6 +35,16 @@ Open http://127.0.0.1:5000. The SQLite database (`src/kanban.db`) is created aut
 
 To wipe the data and start again: `flask --app app init-db` (from the `src` folder).
 
+## Run it with Docker
+
+```bash
+cp .env.example .env              # then edit SECRET_KEY  (Windows: copy)
+docker build -t team-kanban .
+docker run -d --name team-kanban -p 8000:8000 --env-file .env -v kanban-data:/data team-kanban
+```
+
+Open http://localhost:8000. Details, settings and the CI pipeline: [deployment/README.md](deployment/README.md).
+
 ## Run the tests
 
 ```bash
