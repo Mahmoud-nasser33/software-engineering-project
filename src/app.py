@@ -5,13 +5,14 @@ one blueprint per feature area (see Design Document, Section 3.2).
 
 Run with:  python app.py   (from inside the src folder)
 """
+import os
 import logging
 from logging.handlers import RotatingFileHandler
 
 from flask import Flask, render_template, request, session
 
 import db
-from config import Config
+from config import config_by_name
 from controllers.admin import admin_bp
 from controllers.auth import auth_bp
 from controllers.boards import boards_bp
@@ -48,9 +49,13 @@ def configure_logging(app):
     app.logger.setLevel(logging.INFO)
 
 
-def create_app(config_class=Config):
+def create_app(config_name=None, overrides=None):
+    config_class = _config_class(config_name)
+
     app = Flask(__name__)
     app.config.from_object(config_class)
+    app.config.update(overrides or {})
+    config_class.init_app(app)
     configure_logging(app)
 
     db.init_app(app)
@@ -109,6 +114,17 @@ def create_app(config_class=Config):
         return render_template("errors/500.html"), 500
 
     return app
+
+
+def _config_class(config_name):
+    if isinstance(config_name, type):
+        return config_name
+    name = (config_name or os.environ.get("FLASK_CONFIG") or "development").lower()
+    if name not in config_by_name:
+        raise ValueError(
+            f"Unknown configuration {name!r}. Use one of: {', '.join(config_by_name)}."
+        )
+    return config_by_name[name]
 
 
 if __name__ == "__main__":
