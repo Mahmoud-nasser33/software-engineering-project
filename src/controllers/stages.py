@@ -15,6 +15,7 @@ from models.board import Board
 from models.board_membership import BoardMembership
 from models.stage import Stage
 from models.task import Task
+from models.task_search import DUE_CHOICES, SORTS, STATUS_CHOICES, TaskSearch
 
 
 def _load_board(board_id, owner_only):
@@ -41,16 +42,33 @@ def _login_redirect():
 
 @boards_bp.route("/<int:board_id>")
 def show_board(board_id):
+    """Board View (FR-13) with search, filters and sort from the URL (FR-18).
+
+    The WIP counter of each stage always shows the real number of tasks, even
+    when the filter hides some of them (UC-17, special requirements).
+    """
     if "user_id" not in session:
         return _login_redirect()
     board, membership = _load_board(board_id, owner_only=False)
+    search = TaskSearch(request.args, session["user_id"])
+
+    stages = Stage.forBoard(board_id)
     columns = []
-    for stage in Stage.forBoard(board_id):
-        tasks = Task.forStage(stage.stage_id)
-        columns.append({"stage": stage, "tasks": tasks, "count": len(tasks), "full": stage.isFull()})
+    shown = total = 0
+    for index, stage in enumerate(stages):
+        tasks = search.tasksFor(stage, board.stale_after_days, is_completion_stage=index == len(stages) - 1)
+        count = stage.taskCount()
+        columns.append({"stage": stage, "tasks": tasks, "count": count,
+                        "full": stage.wip_limit is not None and count >= stage.wip_limit})
+        shown += len(tasks)
+        total += count
+
     return render_template(
         "board.html", board=board, membership=membership, columns=columns,
         can_edit=membership.canEdit() and not board.is_archived,
+        search=search, shown=shown, total=total,
+        assignees=TaskSearch.assigneeChoices(board_id), labels=TaskSearch.labelChoices(board_id),
+        priorities=Task.PRIORITIES, due_choices=DUE_CHOICES, status_choices=STATUS_CHOICES, sorts=SORTS,
     )
 
 
