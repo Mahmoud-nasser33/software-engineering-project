@@ -67,7 +67,7 @@
         <label for="filter-sort">Sort</label>
         <select id="filter-sort" name="sort">
           {% for key, option in sorts.items() %}
-            <option value="{{ key }}" {% if search.sort == key %}selected{% endif %}>{{ option[0] }}</option>
+            <option value="{{ key }}" {% if search.sort == key %}selected{% endif %}>{{ option.label }}</option>
           {% endfor %}
         </select>
       </div>
