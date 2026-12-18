@@ -7,6 +7,7 @@ from models.stage import Stage
 from models.task import Task
 from repositories.base import BaseRepository
 from repositories.stage_repository import StageRepository
+from repositories.task_filters import KeywordFilter, TitleSort
 from repositories.task_query_repository import TaskQueryRepository
 from support import make_board, make_stage, make_task, make_user
 
@@ -56,15 +57,15 @@ def test_task_query_uses_parameters_for_user_text(db):
     stage = make_stage(make_board(owner), "To Do", 1)
     make_task(stage, owner, title="Normal task")
     hostile = "x' OR '1'='1"
-    assert TaskQueryRepository.search_stage(stage, keyword=hostile) == []
-    found = TaskQueryRepository.search_stage(stage, keyword="normal")
+    assert TaskQueryRepository.search_stage(stage, [KeywordFilter(hostile)]) == []
+    found = TaskQueryRepository.search_stage(stage, [KeywordFilter("normal")])
     assert [type(t) for t in found] == [Task]
 
 
-def test_unknown_sort_falls_back_to_board_order(db):
+def test_no_sort_strategy_means_board_order(db):
     owner = make_user()
     stage = make_stage(make_board(owner), "To Do", 1)
     a = make_task(stage, owner, title="B first", position=1)
     b = make_task(stage, owner, title="A second", position=2)
-    tasks = TaskQueryRepository.search_stage(stage, sort="1; DROP TABLE tasks")
-    assert [t.task_id for t in tasks] == [a, b]
+    assert [t.task_id for t in TaskQueryRepository.search_stage(stage)] == [a, b]
+    assert [t.task_id for t in TaskQueryRepository.search_stage(stage, sort=TitleSort())] == [b, a]
