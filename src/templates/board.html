@@ -6,7 +6,85 @@
   {% set active_tab = "board" %}
   {% include "_board_header.html" %}
 
-  {# TODO (C, Phase 5): search, filter and sort bar (FR-18) #}
+  {# FR-18 search, filter and sort (Member C). A GET form, so the filters live in the URL:
+     a dashboard counter (FR-20) can link straight to a filtered board. #}
+  {% if columns %}
+    <form class="card filter-bar" method="get" action="{{ url_for('boards.show_board', board_id=board.board_id) }}"
+          role="search" aria-label="Search and filter tasks">
+      <div class="filter-search">
+        <label for="filter-q">Search</label>
+        <input id="filter-q" name="q" type="search" value="{{ search.q }}" maxlength="100"
+               placeholder="Title or description">
+      </div>
+      <div>
+        <label for="filter-assignee">Assignee</label>
+        <select id="filter-assignee" name="assignee">
+          <option value="">Anyone</option>
+          <option value="me" {% if search.assignee == 'me' %}selected{% endif %}>Me</option>
+          <option value="none" {% if search.assignee == 'none' %}selected{% endif %}>Unassigned</option>
+          {% for person in assignees %}
+            <option value="{{ person.user_id }}" {% if search.assignee == person.user_id|string %}selected{% endif %}>{{ person.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div>
+        <label for="filter-label">Label</label>
+        <select id="filter-label" name="label">
+          <option value="">Any label</option>
+          {% for label in labels %}
+            <option value="{{ label.label_id }}" {% if search.label == label.label_id|string %}selected{% endif %}>{{ label.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div>
+        <label for="filter-priority">Priority</label>
+        <select id="filter-priority" name="priority">
+          <option value="">Any priority</option>
+          {% for priority in priorities %}
+            <option value="{{ priority }}" {% if search.priority == priority %}selected{% endif %}>{{ priority }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div>
+        <label for="filter-due">Due date</label>
+        <select id="filter-due" name="due">
+          <option value="">Any date</option>
+          {% for key, text in due_choices.items() %}
+            <option value="{{ key }}" {% if search.due == key %}selected{% endif %}>{{ text }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div>
+        <label for="filter-status">Status</label>
+        <select id="filter-status" name="status">
+          <option value="">Any status</option>
+          {% for key, text in status_choices.items() %}
+            <option value="{{ key }}" {% if search.status == key %}selected{% endif %}>{{ text }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div>
+        <label for="filter-sort">Sort</label>
+        <select id="filter-sort" name="sort">
+          {% for key, option in sorts.items() %}
+            <option value="{{ key }}" {% if search.sort == key %}selected{% endif %}>{{ option[0] }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="filter-actions">
+        <button class="btn btn-primary" type="submit">Apply</button>
+        {% if search.is_changed %}
+          <a class="btn btn-secondary" href="{{ url_for('boards.show_board', board_id=board.board_id) }}">Clear filters</a>
+        {% endif %}
+      </div>
+    </form>
+    {% if search.is_filtered %}
+      <p class="filter-summary muted" data-filter-summary>Showing {{ shown }} of {{ total }} tasks.
+        {% if can_edit %}Drag and drop is off while filtering; use “Move to…” on a card.{% endif %}</p>
+    {% elif search.is_changed and can_edit %}
+      <p class="filter-summary muted">Drag and drop is off while the board is sorted; use “Move to…” on a card.</p>
+    {% endif %}
+  {% endif %}
 
   {% if not columns %}
     <section class="card empty-board">
@@ -67,7 +145,7 @@
               {% set stale = task.isStale(board.stale_after_days) %}
               <li class="task-card{% if task.is_blocked %} is-blocked{% endif %}{% if overdue %} is-overdue{% elif due_soon %} is-due-soon{% endif %}{% if stale %} is-stale{% endif %}" data-task-id="{{ task.task_id }}"
                   data-move-url="{{ url_for('tasks.move_task', task_id=task.task_id) }}"
-                  {% if can_edit %}draggable="true"{% endif %}>
+                  {% if can_edit and not search.is_changed %}draggable="true"{% endif %}>
                                 <p class="task-title"><a href="{{ url_for('tasks.show_task', task_id=task.task_id) }}">{{ task.title }}</a></p>
                 {% if task.is_blocked %}
                   <p class="blocked-reason">⛔ Blocked · {{ task.blocked_reason }}</p>
@@ -90,6 +168,10 @@
                   <details class="move-menu">
                     <summary>Move to…</summary>
                     <form method="post" action="{{ url_for('tasks.move_task', task_id=task.task_id) }}">
+                      {# keep the filters after the move (FR-18) #}
+                      {% for key, value in search.query_args().items() %}
+                        <input type="hidden" name="return_{{ key }}" value="{{ value }}">
+                      {% endfor %}
                       {% for option in columns %}
                         {% set current = option.stage.stage_id == stage.stage_id %}
                         <button type="submit" name="stage_id" value="{{ option.stage.stage_id }}"
@@ -104,7 +186,9 @@
               </li>
             {% endfor %}
           </ol>
-          <p class="empty-hint" data-empty-hint {% if column.tasks %}hidden{% endif %}>No tasks</p>
+          <p class="empty-hint" data-empty-hint {% if column.tasks %}hidden{% endif %}>
+            {%- if search.is_filtered %}No matching tasks{% else %}No tasks{% endif -%}
+          </p>
         </section>
       {% endfor %}
     </div>
