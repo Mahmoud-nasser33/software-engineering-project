@@ -56,8 +56,10 @@ def test_controllers_run_no_queries():
 
 # Bonus 1C: models whose SQL has moved into src/repositories. Add your model file here
 # when your repository is merged; when every model is listed, 1C is complete.
+
 MODELS_WITHOUT_SQL = [
-    "base.py", "checklist_item.py", "comment.py", "label.py", "stage.py", "task_dependency.py", "task_search.py","saved_view.py"
+    "base.py", "checklist_item.py", "comment.py", "label.py", "saved_view.py",
+    "stage.py", "task_dependency.py", "task_search.py",
 ]
 
 
