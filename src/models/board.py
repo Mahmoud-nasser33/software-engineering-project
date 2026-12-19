@@ -5,12 +5,18 @@ Owner: Member B
 Methods that change data do not commit: the controller wraps them in
 db.transaction(), so a request either saves everything or nothing (NFR-04).
 Rule violations raise ValueError with a message that can be shown to the user.
+
+All SQL lives in BoardRepository (Bonus 1C); this class keeps the rules.
 """
-from db import get_db
 from models.base import Model
 from models.board_membership import BoardMembership
 from models.board_template import BoardTemplate
 from models.stage import Stage
+from repositories.board_repository import BoardRepository
+from repositories.checklist_repository import ChecklistRepository
+from repositories.label_repository import LabelRepository
+from repositories.stage_repository import StageRepository
+from repositories.task_repository import TaskRepository
 
 MAX_NAME_LENGTH = 60
 
@@ -18,6 +24,7 @@ MAX_NAME_LENGTH = 60
 class Board(Model):
     TABLE = "boards"
     ID = "board_id"
+    REPOSITORY = BoardRepository
 
     # ---------- queries ----------
 
@@ -27,15 +34,7 @@ class Board(Model):
 
         Every board also has `role` (the user's role on it) and `task_count`.
         """
-        rows = get_db().execute(
-            "SELECT b.*, bm.role, "
-            "  (SELECT COUNT(*) FROM tasks t JOIN stages s ON s.stage_id = t.stage_id "
-            "   WHERE s.board_id = b.board_id) AS task_count "
-            "FROM boards b JOIN board_memberships bm ON bm.board_id = b.board_id "
-            "WHERE bm.user_id = ? ORDER BY b.is_archived, b.name COLLATE NOCASE",
-            (user_id,),
-        ).fetchall()
-        return [cls.from_row(r) for r in rows]
+        return BoardRepository.for_user(user_id)
 
     # ---------- FR-04 / FR-05: create ----------
 
@@ -55,11 +54,7 @@ class Board(Model):
             raise ValueError("Choose a template.")
 
         owner_id = getattr(owner, "user_id", owner)
-        conn = get_db()
-        board_id = conn.execute(
-            "INSERT INTO boards (name, description, template_id) VALUES (?, ?, ?)",
-            (name, description, template.template_id),
-        ).lastrowid
+        board_id = BoardRepository.insert(name=name, description=description, template_id=template.template_id)
         BoardMembership.add(board_id, owner_id, "owner")
         for stage_name in template.getDefaultStages():
             Stage.add(board_id, stage_name)
@@ -72,20 +67,17 @@ class Board(Model):
         self._check_not_archived()
         name = self._clean_name(name)
         description = (description or "").strip() or None
-        get_db().execute(
-            "UPDATE boards SET name = ?, description = ? WHERE board_id = ?",
-            (name, description, self.board_id),
-        )
+        BoardRepository.update(self.board_id, name=name, description=description)
         self.name, self.description = name, description
 
     def archive(self):
         """Returns: None; the board becomes read-only (nothing is deleted)."""
-        get_db().execute("UPDATE boards SET is_archived = 1 WHERE board_id = ?", (self.board_id,))
+        BoardRepository.update(self.board_id, is_archived=1)
         self.is_archived = 1
 
     def restore(self):
         """Returns: None; an archived board can be changed again."""
-        get_db().execute("UPDATE boards SET is_archived = 0 WHERE board_id = ?", (self.board_id,))
+        BoardRepository.update(self.board_id, is_archived=0)
         self.is_archived = 0
 
     def delete(self):
@@ -93,7 +85,7 @@ class Board(Model):
 
         The controller checks that the user is the Board Owner and has confirmed.
         """
-        get_db().execute("DELETE FROM boards WHERE board_id = ?", (self.board_id,))
+        BoardRepository.delete(self.board_id)
 
     # ---------- FR-23: duplicate a board (bonus 2) ----------
 
@@ -102,61 +94,45 @@ class Board(Model):
 
         Copies the stages (with WIP limits), the labels and the stale threshold; with
         include_tasks=True also the tasks with their checklists and labels. Assignees,
-        comments, the activity log and members are NOT copied (the other members are not on
-        the copy). The copy is never archived. Does not commit: call it inside
+        comments, dependencies, the activity log and members are NOT copied (the other members
+        are not on the copy). The copy is never archived. Does not commit: call it inside
         db.transaction() so a failure halfway saves nothing (NFR-04).
 
-        NOTE FOR MEMBERS C AND D: this copies rows of stages, labels, tasks, checklist_items and
-        task_labels by column name. If you add a column to one of those tables, add it to the
-        INSERT ... SELECT below, otherwise the copy loses it.
+        NOTE FOR MEMBERS C AND D: this copies stages, labels, tasks, checklist_items and
+        task_labels field by field through your repositories. If you add a column to one of
+        those tables, add it to the matching insert(...) below, otherwise the copy loses it.
         """
         owner_id = getattr(new_owner, "user_id", new_owner)
-        conn = get_db()
         name = f"Copy of {self.name}"[:MAX_NAME_LENGTH].strip()
-        new_id = conn.execute(
-            "INSERT INTO boards (name, description, template_id, stale_after_days) VALUES (?, ?, ?, ?)",
-            (name, self.description, self.template_id, self.stale_after_days),
-        ).lastrowid
+        new_id = BoardRepository.insert(name=name, description=self.description,
+                                        template_id=self.template_id, stale_after_days=self.stale_after_days)
         BoardMembership.add(new_id, owner_id, "owner")
 
-        stage_map = {}
-        old_stages = conn.execute("SELECT * FROM stages WHERE board_id = ? ORDER BY position", (self.board_id,))
-        for old in old_stages.fetchall():
-            stage_map[old["stage_id"]] = conn.execute(
-                "INSERT INTO stages (board_id, name, position, wip_limit) VALUES (?, ?, ?, ?)",
-                (new_id, old["name"], old["position"], old["wip_limit"]),
-            ).lastrowid
-        label_map = {}
-        for old in conn.execute("SELECT * FROM labels WHERE board_id = ?", (self.board_id,)).fetchall():
-            label_map[old["label_id"]] = conn.execute(
-                "INSERT INTO labels (board_id, name, colour) VALUES (?, ?, ?)",
-                (new_id, old["name"], old["colour"]),
-            ).lastrowid
+        old_stages = StageRepository.for_board(self.board_id)
+        stage_map = {
+            s.stage_id: StageRepository.insert(board_id=new_id, name=s.name, position=s.position,
+                                               wip_limit=s.wip_limit)
+            for s in old_stages
+        }
+        label_map = {
+            label.label_id: LabelRepository.insert(board_id=new_id, name=label.name, colour=label.colour)
+            for label in LabelRepository.for_board(self.board_id)
+        }
 
         if include_tasks:
-            for old in conn.execute(
-                "SELECT t.* FROM tasks t JOIN stages s ON s.stage_id = t.stage_id "
-                "WHERE s.board_id = ? ORDER BY s.position, t.position", (self.board_id,),
-            ).fetchall():
-                task_id = conn.execute(
-                    "INSERT INTO tasks (stage_id, created_by, title, description, priority, due_date, "
-                    "position, is_blocked, blocked_reason) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                    (stage_map[old["stage_id"]], owner_id, old["title"], old["description"], old["priority"],
-                     old["due_date"], old["position"], old["is_blocked"], old["blocked_reason"]),
-                ).lastrowid
-                for item in conn.execute(
-                    "SELECT text, is_done, position FROM checklist_items WHERE task_id = ? ORDER BY position",
-                    (old["task_id"],),
-                ).fetchall():
-                    conn.execute(
-                        "INSERT INTO checklist_items (task_id, text, is_done, position) VALUES (?, ?, ?, ?)",
-                        (task_id, item["text"], item["is_done"], item["position"]),
-                    )
-                for link in conn.execute(
-                    "SELECT label_id FROM task_labels WHERE task_id = ?", (old["task_id"],)
-                ).fetchall():
-                    conn.execute("INSERT INTO task_labels (task_id, label_id) VALUES (?, ?)",
-                                 (task_id, label_map[link["label_id"]]))
+            old_tasks = [t for s in old_stages for t in TaskRepository.for_stage(s.stage_id)]
+            labels_of = LabelRepository.for_tasks(t.task_id for t in old_tasks)
+            for old in old_tasks:
+                task_id = TaskRepository.insert(
+                    stage_id=stage_map[old.stage_id], created_by=owner_id, title=old.title,
+                    description=old.description, priority=old.priority, due_date=old.due_date,
+                    position=old.position, is_blocked=old.is_blocked, blocked_reason=old.blocked_reason,
+                )
+                for item in ChecklistRepository.for_task(old.task_id):
+                    ChecklistRepository.insert(task_id=task_id, text=item.text, is_done=item.is_done,
+                                               position=item.position)
+                for link in labels_of.get(old.task_id, []):
+                    LabelRepository.attach(task_id, label_map[link["label_id"]])
         return self.get(new_id)
 
     # ---------- helpers used by other members' code ----------
