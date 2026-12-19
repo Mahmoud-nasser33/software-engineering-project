@@ -7,6 +7,7 @@ import os
 from flask import (Blueprint, current_app, flash, redirect, render_template,
                    request, session, url_for)
 
+from db import transaction
 from decorators import login_required
 from models.password_reset_token import PasswordResetToken
 from models.user import User
@@ -57,7 +58,8 @@ def register():
             errors["confirm"] = "Passwords do not match."
         else:
             try:
-                user = User.register(form["name"], form["email"], password)
+                with transaction():
+                    user = User.register(form["name"], form["email"], password)
             except ValueError as error:
                 errors[_field_for(str(error))] = str(error)
             else:
@@ -104,7 +106,8 @@ def reset_request():
         user = User.findByEmail(email)
         # an unknown email gets the same neutral message and no token
         if user and user.is_active:
-            token = PasswordResetToken.create(user)
+            with transaction():
+                token = PasswordResetToken.create(user)
             reset_link = url_for("auth.reset_password", token=token.token)
     return render_template("reset_request.html", submitted=submitted,
                            reset_link=reset_link, email=email,
@@ -126,11 +129,12 @@ def reset_password(token):
             errors["confirm"] = "Passwords do not match."
         else:
             try:
-                user.resetPassword(new)
+                with transaction():   # the new password and the used token are saved together
+                    user.resetPassword(new)
+                    record.markUsed()
             except ValueError as error:
                 errors["new_password"] = str(error)
             else:
-                record.markUsed()
                 flash("Your password was changed. Please log in.", "success")
                 return redirect(url_for("auth.login"))
     return render_template("reset_password.html", invalid=False, errors=errors)
@@ -189,7 +193,8 @@ def profile():
                     errors["avatar"] = str(error)
             if not errors:
                 old_avatar = user.avatar
-                user.updateProfile(name, avatar)
+                with transaction():
+                    user.updateProfile(name, avatar)
                 if avatar:
                     _remove_old_avatar(old_avatar, avatar)
                 session["user_name"] = user.name
@@ -202,7 +207,8 @@ def profile():
                 errors["confirm"] = "Passwords do not match."
             else:
                 try:
-                    user.changePassword(request.form.get("current_password", ""), new)
+                    with transaction():
+                        user.changePassword(request.form.get("current_password", ""), new)
                 except ValueError as error:
                     field = "current_password" if "current" in str(error).lower() else "new_password"
                     errors[field] = str(error)

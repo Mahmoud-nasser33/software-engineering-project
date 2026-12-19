@@ -7,8 +7,8 @@ import sqlite3
 
 from werkzeug.security import check_password_hash, generate_password_hash
 
-from db import get_db
 from models.base import Model
+from repositories.user_repository import UserRepository
 
 EMAIL_PATTERN = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 MIN_PASSWORD_LENGTH = 8
@@ -18,6 +18,7 @@ ROLES = ("user", "admin")
 class User(Model):
     TABLE = "users"
     ID = "user_id"
+    REPOSITORY = UserRepository
 
     @classmethod
     def register(cls, name, email, password):
@@ -38,54 +39,31 @@ class User(Model):
         if cls.findByEmail(email) is not None:
             raise ValueError("This email is already registered.")
 
-        db = get_db()
         try:
-            cursor = db.execute(
-                "INSERT INTO users (name, email, password_hash) VALUES (?, ?, ?)",
-                (name, email, generate_password_hash(password)),
-            )
-            db.commit()
+            user_id = UserRepository.insert(
+                name=name, email=email, password_hash=generate_password_hash(password))
         except sqlite3.IntegrityError:
             # two people registering the same email at the same moment
             raise ValueError("This email is already registered.")
-        return cls.get(cursor.lastrowid)
+        return cls.get(user_id)
 
     @classmethod
     def findByEmail(cls, email):
         """Returns: User or None (the match ignores upper/lower case)."""
-        row = get_db().execute(
-            "SELECT * FROM users WHERE email = ?", ((email or "").strip(),)
-        ).fetchone()
-        return cls.from_row(row)
+        return UserRepository.by_email((email or "").strip())
 
     # ---------- FR-21: admin account management ----------
 
     @classmethod
     def search(cls, text="", status="", role=""):
         """Returns: list of accounts, A to Z by name (FR-21)."""
-        sql = "SELECT * FROM users WHERE 1 = 1"
-        params = []
-        text = (text or "").strip()
-        if text:
-            sql += " AND (name LIKE ? OR email LIKE ?)"
-            params += ["%" + text + "%", "%" + text + "%"]
-        if status == "active":
-            sql += " AND is_active = 1"
-        elif status == "deactivated":
-            sql += " AND is_active = 0"
-        if role in ROLES:
-            sql += " AND system_role = ?"
-            params.append(role)
-        sql += " ORDER BY name COLLATE NOCASE"
-        rows = get_db().execute(sql, params).fetchall()
-        return [cls.from_row(row) for row in rows]
+        active = {"active": True, "deactivated": False}.get(status)
+        return UserRepository.search((text or "").strip(), active, role if role in ROLES else None)
 
     @classmethod
     def activeAdminCount(cls):
         """Returns: how many active accounts have the Admin role."""
-        return get_db().execute(
-            "SELECT COUNT(*) FROM users WHERE system_role = 'admin' AND is_active = 1"
-        ).fetchone()[0]
+        return UserRepository.active_admin_count()
 
     def _is_last_active_admin(self):
         return (self.system_role == "admin" and bool(self.is_active)
@@ -98,10 +76,7 @@ class User(Model):
         """
         if not flag and self._is_last_active_admin():
             raise ValueError("At least one active Admin must remain.")
-        db = get_db()
-        db.execute("UPDATE users SET is_active = ? WHERE user_id = ?",
-                   (1 if flag else 0, self.user_id))
-        db.commit()
+        UserRepository.update(self.user_id, is_active=1 if flag else 0)
         self.is_active = 1 if flag else 0
 
     def setRole(self, role):
@@ -114,10 +89,7 @@ class User(Model):
             raise ValueError("Role must be user or admin.")
         if role != "admin" and self._is_last_active_admin():
             raise ValueError("At least one active Admin must remain.")
-        db = get_db()
-        db.execute("UPDATE users SET system_role = ? WHERE user_id = ?",
-                   (role, self.user_id))
-        db.commit()
+        UserRepository.update(self.user_id, system_role=role)
         self.system_role = role
 
     # ---------- FR-01 / FR-02 / FR-03: passwords and profile ----------
@@ -128,10 +100,7 @@ class User(Model):
 
     def _save_password(self, new):
         new_hash = generate_password_hash(new)
-        db = get_db()
-        db.execute("UPDATE users SET password_hash = ? WHERE user_id = ?",
-                   (new_hash, self.user_id))
-        db.commit()
+        UserRepository.update(self.user_id, password_hash=new_hash)
         self.password_hash = new_hash
 
     def changePassword(self, old, new):
@@ -160,13 +129,9 @@ class User(Model):
         if not name:
             raise ValueError("Name is required.")
 
-        db = get_db()
         if avatar is None:
-            db.execute("UPDATE users SET name = ? WHERE user_id = ?",
-                       (name, self.user_id))
+            UserRepository.update(self.user_id, name=name)
         else:
-            db.execute("UPDATE users SET name = ?, avatar = ? WHERE user_id = ?",
-                       (name, avatar, self.user_id))
+            UserRepository.update(self.user_id, name=name, avatar=avatar)
             self.avatar = avatar
-        db.commit()
         self.name = name

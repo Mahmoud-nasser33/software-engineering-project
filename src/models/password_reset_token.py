@@ -7,8 +7,8 @@ from datetime import datetime, timedelta, timezone
 
 from flask import current_app
 
-from db import get_db
 from models.base import Model
+from repositories.password_reset_token_repository import PasswordResetTokenRepository
 
 TIME_FORMAT = "%Y-%m-%d %H:%M:%S"
 
@@ -21,6 +21,7 @@ def _now_utc():
 class PasswordResetToken(Model):
     TABLE = "password_reset_tokens"
     ID = "token"
+    REPOSITORY = PasswordResetTokenRepository
 
     @classmethod
     def create(cls, user):
@@ -29,12 +30,7 @@ class PasswordResetToken(Model):
         token = secrets.token_urlsafe(32)
         expires_at = (_now_utc() + timedelta(minutes=minutes)).strftime(TIME_FORMAT)
 
-        db = get_db()
-        db.execute(
-            "INSERT INTO password_reset_tokens (token, user_id, expires_at) VALUES (?, ?, ?)",
-            (token, user.user_id, expires_at),
-        )
-        db.commit()
+        PasswordResetTokenRepository.insert(token=token, user_id=user.user_id, expires_at=expires_at)
         return cls.get(token)
 
     def isValid(self):
@@ -46,8 +42,5 @@ class PasswordResetToken(Model):
 
     def markUsed(self):
         """Returns: None."""
-        db = get_db()
-        db.execute("UPDATE password_reset_tokens SET is_used = 1 WHERE token = ?",
-                   (self.token,))
-        db.commit()
+        PasswordResetTokenRepository.update(self.token, is_used=1)
         self.is_used = 1

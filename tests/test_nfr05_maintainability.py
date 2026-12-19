@@ -59,8 +59,9 @@ def test_controllers_run_no_queries():
 
 MODELS_WITHOUT_SQL = [
     "activity_log.py", "base.py", "board.py", "board_membership.py", "board_template.py",
-    "checklist_item.py", "comment.py", "invitation.py", "label.py", "saved_view.py",
-    "stage.py", "task.py", "task_dependency.py", "task_search.py",
+    "checklist_item.py", "comment.py", "dashboard_stats.py", "invitation.py", "label.py",
+    "password_reset_token.py", "saved_view.py", "stage.py", "task.py", "task_dependency.py",
+    "task_search.py", "user.py",
 ]
 
 
