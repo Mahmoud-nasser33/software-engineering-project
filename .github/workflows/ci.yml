@@ -1,0 +1,70 @@
+# Continuous integration (Phase 5, Member C).
+# Runs on every push and every pull request: style check and tests with coverage,
+# then builds the Docker image and checks that the app starts in it.
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  tests:
+    name: Style check and tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Style check (flake8, NFR-05)
+        run: flake8 src tests
+
+      - name: Unit tests with coverage (at least 70%, NFR-05)
+        run: pytest --cov=src --cov-report=term-missing --cov-fail-under=70
+
+      # Bonus 3: the app.test_client() integration tests and all other tests must cover
+      # at least 80% of the controllers and repositories. Uses the data from the run above.
+      - name: Coverage of controllers and repositories (at least 80%, Bonus 3)
+        shell: bash   # runs with -o pipefail, so a result under 80% still fails through the tee
+        run: |
+          coverage report --include="src/controllers/*,src/repositories/*" --show-missing --fail-under=80 \
+            | tee coverage-controllers-repositories.txt
+          echo '### Coverage: controllers and repositories' >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          cat coverage-controllers-repositories.txt >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+
+  docker:
+    name: Docker build and smoke test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build the image
+        run: docker build -t team-kanban:ci .
+
+      - name: Start a container
+        run: docker run -d --name kanban -p 8000:8000 -e SECRET_KEY=ci-only-secret team-kanban:ci
+
+      - name: Check that the login page answers
+        run: |
+          for i in $(seq 1 30); do
+            if curl -fsS -o /dev/null http://localhost:8000/login; then
+              echo "App is up after ${i}s"
+              curl -fsS http://localhost:8000/login | grep -q "Log in"
+              exit 0
+            fi
+            sleep 1
+          done
+          echo "The app did not answer within 30 seconds"
+          exit 1
+
+      - name: Show container logs
+        if: always()
+        run: docker logs kanban

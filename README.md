@@ -10,10 +10,10 @@ Built with Python, Flask and SQLite following the Model–View–Controller patt
 
 | Member | Name | Feature area |
 | --- | --- | --- |
-| A | | Accounts and access |
-| B | | Boards, tasks and history |
-| C | | Skeleton, stages and task flow |
-| D | | Task details |
+| A |Jana | Accounts and access |
+| B |Sakr | Boards, tasks and history |
+| C |Amar | Skeleton, stages and task flow |
+| D |Sara | Task details |
 
 ## Run it locally
 
@@ -34,6 +34,16 @@ Open http://127.0.0.1:5000. The SQLite database (`src/kanban.db`) is created aut
 `src/db/schema.sql` and `src/db/seed.sql` the first time the app starts.
 
 To wipe the data and start again: `flask --app app init-db` (from the `src` folder).
+
+## Run it with Docker
+
+```bash
+cp .env.example .env              # then edit SECRET_KEY  (Windows: copy)
+docker build -t team-kanban .
+docker run -d --name team-kanban -p 8000:8000 --env-file .env -v kanban-data:/data team-kanban
+```
+
+Open http://localhost:8000. Details, settings and the CI pipeline: [deployment/README.md](deployment/README.md).
 
 ## Run the tests
 

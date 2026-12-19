@@ -12,6 +12,8 @@ from models.board import Board
 from models.board_membership import BoardMembership
 from models.stage import Stage
 from models.task import Task
+from models.task_dependency import TaskDependency
+from models.task_search import PARAMS as SEARCH_PARAMS, TaskSearch
 
 
 class MoveRejected(Exception):
@@ -123,8 +125,15 @@ def move_task(task_id):
                     raise MoveRejected(
                         f"{target.name} is full ({target.taskCount()}/{target.wip_limit}). Move a task out first."
                     )
-                if task.is_blocked and board.completionStage().stage_id == target.stage_id:
+                into_completion = board.completionStage().stage_id == target.stage_id
+                if task.is_blocked and into_completion:
                     raise MoveRejected("A Blocked task cannot be completed. Unblock it first.")
+                waiting_for = TaskDependency.unfinishedBlockers(task) if into_completion else []
+                if waiting_for:
+                    # FR-25: checked under the same lock as the WIP limit
+                    names = ", ".join(f'"{title}"' for title in waiting_for)
+                    pronoun = "it" if len(waiting_for) == 1 else "them"
+                    raise MoveRejected(f"This task waits for {names}. Finish {pronoun} first.")
                 task.moveTo(target, position)
                 ActivityLog.record(
                     board_id, user_id, "task_moved",
@@ -156,4 +165,14 @@ def _reply(status, message, board_id=None, extra=None):
         flash(message, "success" if status == 200 else "error")
     if board_id is None:
         return redirect(url_for("dashboard.home"))
-    return redirect(url_for("boards.show_board", board_id=board_id))
+    return redirect(url_for("boards.show_board", board_id=board_id, **_return_filters()))
+
+
+def _return_filters():
+    """The FR-18 filters the "Move to..." form came from (hidden return_* fields).
+
+    They go through TaskSearch, so only known parameters with valid values end
+    up in the redirect URL.
+    """
+    chosen = {key: request.form.get("return_" + key) for key in SEARCH_PARAMS}
+    return TaskSearch(chosen, session.get("user_id")).query_args()

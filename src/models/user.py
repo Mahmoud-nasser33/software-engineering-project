@@ -58,56 +58,6 @@ class User(Model):
         ).fetchone()
         return cls.from_row(row)
 
-    def checkPassword(self, password):
-        """Returns: bool."""
-        return check_password_hash(self.password_hash, password or "")
-
-    def _save_password(self, new):
-        new_hash = generate_password_hash(new)
-        db = get_db()
-        db.execute("UPDATE users SET password_hash = ? WHERE user_id = ?",
-                   (new_hash, self.user_id))
-        db.commit()
-        self.password_hash = new_hash
-
-    def changePassword(self, old, new):
-        """Returns: None; raises ValueError if old is wrong or new is too short."""
-        if not self.checkPassword(old):
-            raise ValueError("Current password is wrong.")
-        if len(new or "") < MIN_PASSWORD_LENGTH:
-            raise ValueError("Password must be at least 8 characters.")
-        self._save_password(new)
-
-    def resetPassword(self, new):
-        """Set a new password without the old one (FR-02 reset link).
-
-        Returns: None; raises ValueError if new is too short.
-        """
-        if len(new or "") < MIN_PASSWORD_LENGTH:
-            raise ValueError("Password must be at least 8 characters.")
-        self._save_password(new)
-
-    def updateProfile(self, name, avatar=None):
-        """Returns: None; raises ValueError if the name is empty.
-
-        avatar is a file name inside static/avatars; None keeps the current one.
-        """
-        name = (name or "").strip()
-        if not name:
-            raise ValueError("Name is required.")
-
-        db = get_db()
-        if avatar is None:
-            db.execute("UPDATE users SET name = ? WHERE user_id = ?",
-                       (name, self.user_id))
-        else:
-            db.execute("UPDATE users SET name = ?, avatar = ? WHERE user_id = ?",
-                       (name, avatar, self.user_id))
-            self.avatar = avatar
-        db.commit()
-        self.name = name
-
- 
     # ---------- FR-21: admin account management ----------
 
     @classmethod
@@ -139,34 +89,4 @@ class User(Model):
 
     def _is_last_active_admin(self):
         return (self.system_role == "admin" and bool(self.is_active)
-                and self.activeAdminCount() <= 1)        
-
-
-    def setActive(self, flag):
-        """Deactivate (False) or reactivate (True) this account.
-
-        Returns: None; raises ValueError if this is the last active Admin.
-        """
-        if not flag and self._is_last_active_admin():
-            raise ValueError("At least one active Admin must remain.")
-        db = get_db()
-        db.execute("UPDATE users SET is_active = ? WHERE user_id = ?",
-                   (1 if flag else 0, self.user_id))
-        db.commit()
-        self.is_active = 1 if flag else 0
-
-    def setRole(self, role):
-        """Change the system role to "user" or "admin".
-
-        Returns: None; raises ValueError for another value, or if this is the
-        last active Admin and would stop being one.
-        """
-        if role not in ROLES:
-            raise ValueError("Role must be user or admin.")
-        if role != "admin" and self._is_last_active_admin():
-            raise ValueError("At least one active Admin must remain.")
-        db = get_db()
-        db.execute("UPDATE users SET system_role = ? WHERE user_id = ?",
-                   (role, self.user_id))
-        db.commit()
-        self.system_role = role    
+                and self.activeAdminCount() <= 1)

@@ -1,5 +1,5 @@
 {# Shared header of the board pages: breadcrumb, board name, role and tabs.
-   Set active_tab before including: "board" or "settings". #}
+   Set active_tab before including: "board", "members", "activity" or "settings". #}
 <div class="board-header">
   <p class="crumbs"><a href="{{ url_for('dashboard.home') }}">Boards</a> / {{ board.name }}</p>
   <div class="board-title">
@@ -10,7 +10,10 @@
   <nav class="tabs" aria-label="Board sections">
     <a href="{{ url_for('boards.show_board', board_id=board.board_id) }}"
        {% if active_tab == 'board' %}class="active" aria-current="page"{% endif %}>Board</a>
-    {# TODO (B, Phase 5): Members tab (FR-06, FR-07) #}
+    {# NOTE: Members tab added by Member B (FR-06 / FR-07). Keep it when you edit the tabs;
+       set active_tab = "members" on that page. #}
+    <a href="{{ url_for('boards.members', board_id=board.board_id) }}"
+       {% if active_tab == 'members' %}class="active" aria-current="page"{% endif %}>Members</a>
     <a href="{{ url_for('boards.activity_log', board_id=board.board_id) }}"
        {% if active_tab == 'activity' %}class="active" aria-current="page"{% endif %}>Activity log</a>
     {% if membership.role == 'owner' %}

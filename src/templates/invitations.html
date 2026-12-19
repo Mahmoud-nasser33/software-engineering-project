@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{# FR-06: the invitations the logged-in user can accept or decline. #}
+{% block title %}Invitations · Team Kanban{% endblock %}
+
+{% block content %}
+  <div class="list-head"><h1>Invitations</h1></div>
+  <section class="card">
+    {% if invitations %}
+      <ul class="member-list">
+        {% for inv in invitations %}
+          <li class="member-row">
+            <div class="member-who">
+              <b>{{ inv.board_name }}</b>
+              <div class="muted">{{ inv.inviter_name }} invited you as
+                {{ 'Team Member' if inv.role == 'member' else 'Viewer' }} · expires {{ inv.expires_at[:10] }}</div>
+            </div>
+            <form method="post" action="{{ url_for('boards.accept_invitation', invitation_id=inv.invitation_id) }}">
+              <button class="btn btn-primary" type="submit">Accept</button>
+            </form>
+            <form method="post" action="{{ url_for('boards.decline_invitation', invitation_id=inv.invitation_id) }}">
+              <button class="btn btn-secondary" type="submit">Decline</button>
+            </form>
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p class="muted">You have no pending invitations.</p>
+    {% endif %}
+  </section>
+{% endblock %}

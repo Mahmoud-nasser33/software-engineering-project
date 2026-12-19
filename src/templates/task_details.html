@@ -73,6 +73,56 @@
       </div>
     {% endif %}
 
+    {# FR-25 task dependencies (Member C, bonus) #}
+    <div class="panel-section dependencies">
+      <h3>Waits for</h3>
+      {% if dependencies.blockers %}
+        <ul class="dependency-list">
+          {% for blocker in dependencies.blockers %}
+            <li>
+              <a href="{{ url_for('tasks.show_task', task_id=blocker.task_id) }}">{{ blocker.title }}</a>
+              {% if blocker.finished %}<span class="pill pill-done">Done</span>
+              {% else %}<span class="pill pill-muted">{{ blocker.stage_name }}</span>{% endif %}
+              {% if can_edit and not board.is_archived %}
+                <form method="post" class="inline-form"
+                      action="{{ url_for('tasks.remove_dependency', task_id=task.task_id, blocker_id=blocker.task_id) }}">
+                  <button type="submit" class="link-button" aria-label="Stop waiting for {{ blocker.title }}">Remove</button>
+                </form>
+              {% endif %}
+            </li>
+          {% endfor %}
+        </ul>
+        {% if dependencies.blockers | rejectattr('finished') | list %}
+          <p class="muted">This task cannot be moved to the completion stage until these are done.</p>
+        {% endif %}
+      {% else %}
+        <p class="muted">This task does not wait for any other task.</p>
+      {% endif %}
+
+      {% if can_edit and not board.is_archived and dependencies.candidates
+            and dependencies.blockers | length < dependencies.max_blockers %}
+        <form method="post" action="{{ url_for('tasks.add_dependency', task_id=task.task_id) }}">
+          <label>Add a task this one waits for
+            <select name="blocker_id" required>
+              <option value="">Choose a task…</option>
+              {% for candidate in dependencies.candidates %}
+                <option value="{{ candidate.task_id }}">{{ candidate.title }}</option>
+              {% endfor %}
+            </select>
+          </label>
+          <button type="submit" class="btn">Add</button>
+        </form>
+      {% endif %}
+
+      {% if dependencies.dependents %}
+        <p class="muted">Waiting for this task:
+          {% for other in dependencies.dependents %}
+            <a href="{{ url_for('tasks.show_task', task_id=other.task_id) }}">{{ other.title }}</a>{% if not loop.last %}, {% endif %}
+          {% endfor %}
+        </p>
+      {% endif %}
+    </div>
+
     {% if is_owner %}
       <div class="panel-section">
         <h3>Danger zone</h3>
