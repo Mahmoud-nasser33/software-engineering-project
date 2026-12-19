@@ -87,4 +87,3 @@ def test_session_cookie_is_http_only(app, client):
     assert cookies, "the server did not set a session cookie"
     assert all("HttpOnly" in cookie for cookie in cookies)
     assert app.config["SESSION_COOKIE_HTTPONLY"] is True
-
