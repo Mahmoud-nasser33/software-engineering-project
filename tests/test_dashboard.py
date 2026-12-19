@@ -2,8 +2,10 @@
 
 Owner: jana
 """
-from db import transaction
+from db import get_db, transaction
 from models.board import Board
+from models.stage import Stage
+from models.task import Task
 from models.user import User
 
 EMAIL = "jana@example.com"
@@ -23,6 +25,22 @@ def _add_board(app, name, archived=False):
             board = Board.create(name, None, 1, user.user_id)    # template 1 = Basic
             if archived:
                 board.archive()
+
+
+def _add_overdue_task(app):
+    """Creates a board with one task assigned to Jana and due in the past."""
+    with app.app_context():
+        user = User.findByEmail(EMAIL)
+        with transaction():
+            board = Board.create("Late project", None, 1, user.user_id)
+            stage = Stage.forBoard(board.board_id)[0]
+            task = Task.create(stage, user.user_id, "Late task")
+            task.assign(user)
+            get_db().execute(
+                "UPDATE tasks SET due_date = ? WHERE task_id = ?",
+                ("2020-01-01", task.task_id),
+            )
+        return board.board_id
 
 
 def test_guest_sees_the_welcome_page_not_the_dashboard(client):
@@ -54,3 +72,14 @@ def test_dashboard_lists_active_boards_but_not_archived_ones(app, client):
 
     assert b"Active project" in response.data
     assert b"Old project" not in response.data
+
+
+def test_overdue_counter_link_opens_the_board_with_the_overdue_filter(app, client):
+    _register(client)
+    board_id = _add_overdue_task(app)
+
+    html = client.get("/").data.decode()
+
+    assert f"/boards/{board_id}?" in html
+    assert "assignee=me" in html
+    assert "due=overdue" in html
