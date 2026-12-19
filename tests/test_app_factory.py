@@ -78,6 +78,14 @@ def test_name_comes_from_flask_config_when_not_given(clean_env):
     assert create_app().config["TESTING"] is True
 
 
+def test_docker_image_runs_the_production_config():
+    """The image starts gunicorn with app:create_app(); FLASK_CONFIG must pick production."""
+    dockerfile = os.path.join(os.path.dirname(__file__), os.pardir, "Dockerfile")
+    with open(dockerfile, encoding="utf-8") as f:
+        text = f.read()
+    assert "FLASK_CONFIG=production" in text or "create_app('production')" in text
+
+
 def test_unknown_name_is_refused():
     with pytest.raises(ValueError, match="Unknown configuration"):
         create_app("staging")
