@@ -168,8 +168,6 @@ class Task(Model):
         """Returns: None (D, FR-11). The controller checks that the user is the Board Owner."""
         get_db().execute("DELETE FROM tasks WHERE task_id = ?", (self.task_id,))
 
-
-
     def touch(self):
         """Returns: None (D, FR-14). Resets the card's age after a comment, checklist or label change.
 
