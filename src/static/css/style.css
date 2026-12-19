@@ -315,3 +315,11 @@ input:focus, select:focus, textarea:focus { outline: 3px solid #E0E7FF; border-c
                 border: 1px solid #bbb; border-radius: 4px; max-height: 10rem; overflow-y: auto; }
 .mention-list li { padding: .3rem .75rem; cursor: pointer; }
 .mention-list li:hover, .mention-list li:focus { background: #e3f2fd; }
+.card-labels { display: flex; flex-wrap: wrap; gap: .25rem; margin: .25rem 0; }
+.checklist-count { font-size: .8rem; color: #555; }
+.label-tag form { display: inline; margin: 0; }
+.label-tag .tag-remove { width: auto; padding: 0 .25rem; background: none; border: 0; color: inherit; }
+.label-tag { padding: .15rem .6rem; line-height: 1.4; }
+input[type="color"] { width: 3rem; height: 2.2rem; padding: 0; }
+.checklist li form { display: inline-flex; margin: 0; align-items: center; }
+.checklist li button, .checklist li input[type="text"] { width: auto; }
