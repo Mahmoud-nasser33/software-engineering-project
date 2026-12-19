@@ -315,3 +315,7 @@ input:focus, select:focus, textarea:focus { outline: 3px solid #E0E7FF; border-c
                 border: 1px solid #bbb; border-radius: 4px; max-height: 10rem; overflow-y: auto; }
 .mention-list li { padding: .3rem .75rem; cursor: pointer; }
 .mention-list li:hover, .mention-list li:focus { background: #e3f2fd; }
+.label-admin { list-style: none; padding: 0; }
+.label-admin li { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin-bottom: .5rem; }
+.label-admin form { display: inline-flex; gap: .4rem; align-items: center; margin: 0; }
+.label-admin input[type="text"] { width: auto; }
