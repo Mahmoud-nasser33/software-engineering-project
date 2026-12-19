@@ -5,8 +5,7 @@ Owner: jana
 import re
 import sqlite3
 
-from werkzeug.security import check_password_hash, generate_password_hash
-
+from adapters.password_hasher import get_hasher
 from models.base import Model
 from repositories.user_repository import UserRepository
 
@@ -41,7 +40,7 @@ class User(Model):
 
         try:
             user_id = UserRepository.insert(
-                name=name, email=email, password_hash=generate_password_hash(password))
+                name=name, email=email, password_hash=get_hasher().hash(password))
         except sqlite3.IntegrityError:
             # two people registering the same email at the same moment
             raise ValueError("This email is already registered.")
@@ -96,10 +95,10 @@ class User(Model):
 
     def checkPassword(self, password):
         """Returns: bool."""
-        return check_password_hash(self.password_hash, password or "")
+        return get_hasher().verify(self.password_hash, password)
 
     def _save_password(self, new):
-        new_hash = generate_password_hash(new)
+        new_hash = get_hasher().hash(new)
         UserRepository.update(self.user_id, password_hash=new_hash)
         self.password_hash = new_hash
 
