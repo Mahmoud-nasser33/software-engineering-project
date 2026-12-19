@@ -13,6 +13,7 @@ from db import transaction
 from models.activity_log import ActivityLog
 from models.board import Board
 from models.board_membership import BoardMembership
+from models.label import Label
 from models.stage import Stage
 from models.task import Task
 from models.task_search import DUE_CHOICES, SORTS, STATUS_CHOICES, TaskSearch
@@ -205,4 +206,5 @@ def _render_settings(board, membership, error_for=None, error=None):
     return render_template(
         "board_settings.html", board=board, membership=membership, rows=rows,
         error_for=error_for, error=error, form=request.form,
+        labels=Label.forBoard(board.board_id),
     )
