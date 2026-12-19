@@ -1,11 +1,13 @@
 
-"""NFR-01: Basic page-load performance measurements."""
+"""NFR-01: Page-load performance with 10 boards and 200 tasks."""
 
 import statistics
 import time
 
 from db import transaction
 from models.board import Board
+from models.stage import Stage
+from models.task import Task
 from models.user import User
 
 EMAIL = "performance@example.com"
@@ -13,7 +15,7 @@ PASSWORD = "password123"
 MEASUREMENTS = 20
 
 
-def setup_user_and_board(app, client):
+def setup_performance_data(app, client):
     client.post("/register", data={
         "name": "Performance Test",
         "email": EMAIL,
@@ -23,13 +25,33 @@ def setup_user_and_board(app, client):
 
     with app.app_context():
         user = User.findByEmail(EMAIL)
-        with transaction():
-            board = Board.create(
-                "Performance Board", None, 1, user.user_id
-            )
-        board_id = board.board_id
 
-    return board_id
+        with transaction():
+            board_ids = []
+
+            for index in range(10):
+                board = Board.create(
+                    f"Performance Board {index + 1}",
+                    None,
+                    1,
+                    user.user_id,
+                )
+                board_ids.append(board.board_id)
+
+                if index == 0:
+                    stages = Stage.forBoard(board.board_id)
+                    first_stage = stages[0]
+
+                    for task_number in range(200):
+                        Task.create(
+                            first_stage,
+                            user.user_id,
+                            f"Performance Task {task_number + 1}",
+                            "Task created for NFR-01 performance testing",
+                            "Medium",
+                        )
+
+    return board_ids
 
 
 def measure_page(client, url):
@@ -56,14 +78,16 @@ def check_results(name, times):
     print(f"Within 2 seconds: {percentage:.1f}%")
 
     assert max(times) <= 4.0, f"{name}: measurement exceeded 4 seconds"
-    assert percentage >= 95, f"{name}: fewer than 95% met the 2-second limit"
+    assert percentage >= 95, (
+        f"{name}: fewer than 95% met the 2-second limit"
+    )
 
 
 def test_nfr01_dashboard_and_board_load_performance(app, client):
-    board_id = setup_user_and_board(app, client)
+    board_ids = setup_performance_data(app, client)
 
     dashboard_times = measure_page(client, "/")
-    board_times = measure_page(client, f"/boards/{board_id}")
+    board_times = measure_page(client, f"/boards/{board_ids[0]}")
 
-    check_results("Dashboard", dashboard_times)
-    check_results("Board", board_times)
+    check_results("Dashboard with 10 boards", dashboard_times)
+    check_results("Board with 200 tasks", board_times)
