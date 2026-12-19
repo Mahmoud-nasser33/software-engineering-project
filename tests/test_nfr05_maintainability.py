@@ -58,7 +58,8 @@ def test_controllers_run_no_queries():
 # when your repository is merged; when every model is listed, 1C is complete.
 
 MODELS_WITHOUT_SQL = [
-    "base.py", "checklist_item.py", "comment.py", "label.py", "saved_view.py",
+    "activity_log.py", "base.py", "board.py", "board_membership.py", "board_template.py",
+    "checklist_item.py", "comment.py", "invitation.py", "label.py", "saved_view.py",
     "stage.py", "task.py", "task_dependency.py", "task_search.py",
 ]
 
