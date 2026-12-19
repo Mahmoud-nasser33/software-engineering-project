@@ -28,11 +28,8 @@ def _unassign_tasks(board_id, user_id):
     avoid a circular import) and keep it returning the number of unassigned tasks: the tests in
     tests/test_members.py check that number.
     """
-    return get_db().execute(
-        "UPDATE tasks SET assignee_id = NULL, updated_at = CURRENT_TIMESTAMP "
-        "WHERE assignee_id = ? AND stage_id IN (SELECT stage_id FROM stages WHERE board_id = ?)",
-        (user_id, board_id),
-    ).rowcount
+    from models.task import Task  # imported here to avoid a circular import
+    return Task.unassignMember(board_id, user_id)
 
 
 class BoardMembership(Model):

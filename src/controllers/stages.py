@@ -13,6 +13,10 @@ from db import transaction
 from models.activity_log import ActivityLog
 from models.board import Board
 from models.board_membership import BoardMembership
+
+
+from models.checklist_item import ChecklistItem
+
 from models.label import Label
 from models.stage import Stage
 from models.task import Task
@@ -64,10 +68,16 @@ def show_board(board_id):
         shown += len(tasks)
         total += count
 
+        # FR-15 / FR-17: checklist progress and label tags for every card, in two queries for the whole board
+    task_ids = [task.task_id for column in columns for task in column["tasks"]]
+    progress = ChecklistItem.progressForTasks(task_ids)
+    card_labels = Label.forTasks(task_ids)
+
     return render_template(
         "board.html", board=board, membership=membership, columns=columns,
         can_edit=membership.canEdit() and not board.is_archived,
         search=search, shown=shown, total=total,
+        progress=progress, card_labels=card_labels,
         assignees=TaskSearch.assigneeChoices(board_id), labels=TaskSearch.labelChoices(board_id),
         priorities=Task.PRIORITIES, due_choices=DUE_CHOICES, status_choices=STATUS_CHOICES, sorts=SORTS,
     )
