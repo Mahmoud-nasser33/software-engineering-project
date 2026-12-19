@@ -174,3 +174,14 @@ WHEN EXISTS (SELECT 1 FROM boards WHERE board_id = OLD.board_id)
 BEGIN SELECT RAISE(ABORT, 'activity_log is append-only'); END;
 
 -- 15. task_dependencies (FR-25, bonus): see db/migrations/001_fr25_task_dependencies.sql
+
+-- 16. saved_views (FR-24, bonus) - a named filter/sort, private to one user on one board
+CREATE TABLE saved_views (
+    view_id       INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id       INTEGER  NOT NULL REFERENCES users(user_id)   ON DELETE CASCADE,
+    board_id      INTEGER  NOT NULL REFERENCES boards(board_id) ON DELETE CASCADE,
+    name          TEXT     NOT NULL CHECK (length(trim(name)) BETWEEN 1 AND 40),
+    query_string  TEXT     NOT NULL DEFAULT '',            -- e.g. q=bug&label=3&sort=due
+    created_at    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE (user_id, board_id, name COLLATE NOCASE)        -- no duplicate names per user and board
+);

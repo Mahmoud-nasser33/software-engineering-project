@@ -20,6 +20,7 @@ from controllers.dashboard import dashboard_bp
 from controllers.tasks import tasks_bp
 from controllers import stages  # noqa: F401  attaches the stage and Board View routes to boards_bp
 from controllers import label_settings  # noqa: F401  attaches the label routes of Board Settings to boards_bp
+from controllers import saved_views  # noqa: F401
 
 
 # NOTE FOR MEMBERS A AND C (Member B, FR-06 and NFR-04 added to this file):
