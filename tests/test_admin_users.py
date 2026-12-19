@@ -4,7 +4,7 @@ Owner: jana
 """
 import pytest
 
-from db import get_db
+from db import get_db, transaction
 from models.user import User
 
 PASSWORD = "password123"
@@ -12,7 +12,7 @@ GENERIC = b"Invalid email or password."
 
 
 def _make(app, email, name, role="user"):
-    with app.app_context():
+    with app.app_context(), transaction():
         user = User.register(name, email, PASSWORD)
         if role == "admin":
             user.setRole("admin")

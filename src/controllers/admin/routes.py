@@ -9,6 +9,7 @@ after a fresh install, so the first one is made on the command line:
 import click
 from flask import Blueprint, abort, flash, redirect, render_template, request, session, url_for
 
+from db import transaction
 from decorators import admin_required
 from models.user import ROLES, User
 
@@ -45,7 +46,9 @@ def set_active(user_id):
         flash("You cannot deactivate your own account.", "error")
     else:
         try:
-            user.setActive(activate)
+            # immediate: two Admins cannot both pass the "last active Admin" check at once
+            with transaction(immediate=True):
+                user.setActive(activate)
         except ValueError as error:
             flash(str(error), "error")
         else:
@@ -60,7 +63,8 @@ def set_role(user_id):
     user = _user_or_404(user_id)
     role = request.form.get("role", "")
     try:
-        user.setRole(role)
+        with transaction(immediate=True):
+            user.setRole(role)
     except ValueError as error:
         flash(str(error), "error")
     else:
@@ -75,5 +79,6 @@ def make_admin(email):
     user = User.findByEmail(email)
     if user is None:
         raise click.ClickException("There is no account with that email.")
-    user.setRole("admin")
+    with transaction():
+        user.setRole("admin")
     click.echo(f"{user.name} is now an Admin.")
