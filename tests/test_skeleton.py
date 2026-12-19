@@ -8,6 +8,7 @@ EXPECTED_TABLES = {
     "invitations", "stages", "tasks", "checklist_items", "labels", "task_labels",
     "comments", "comment_mentions", "activity_log",
     "task_dependencies",  # FR-25 (bonus), from db/migrations
+    "saved_views",  # FR-24 (bonus)
 }
 
 

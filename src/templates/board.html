@@ -78,6 +78,35 @@
         {% endif %}
       </div>
     </form>
+        {# FR-24 saved views (bonus, Member D): private to the current user #}
+    <section class="card saved-views" aria-label="Saved views">
+      <h3>Saved views</h3>
+      {% if saved_views %}
+        <ul class="view-list">
+          {% for view in saved_views %}
+            <li>
+              <a class="btn btn-secondary" href="{{ url_for('boards.apply_saved_view', board_id=board.board_id, view_id=view.view_id) }}">{{ view.name }}</a>
+              <form method="post" action="{{ url_for('boards.rename_saved_view', board_id=board.board_id, view_id=view.view_id) }}">
+                <input type="text" name="name" value="{{ view.name }}" maxlength="40" required aria-label="View name">
+                <button class="btn" type="submit">Rename</button>
+              </form>
+              <form method="post" action="{{ url_for('boards.delete_saved_view', board_id=board.board_id, view_id=view.view_id) }}"
+                    onsubmit="return confirm('Delete this saved view?');">
+                <button class="btn btn-danger" type="submit">Delete</button>
+              </form>
+            </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p class="muted">No saved views yet. Set filters above, then save them here.</p>
+      {% endif %}
+      <form method="post" action="{{ url_for('boards.save_view', board_id=board.board_id) }}" class="save-view-form">
+        <input type="hidden" name="query_string" value="{{ search.query_args()|urlencode }}">
+        <label for="view-name">Save the current filter as</label>
+        <input id="view-name" type="text" name="name" maxlength="40" required placeholder="e.g. My urgent tasks">
+        <button class="btn btn-primary" type="submit">Save view</button>
+      </form>
+    </section>
     {% if search.is_filtered %}
       <p class="filter-summary muted" data-filter-summary>Showing {{ shown }} of {{ total }} tasks.
         {% if can_edit %}Drag and drop is off while filtering; use “Move to…” on a card.{% endif %}</p>
