@@ -130,4 +130,38 @@
     {# TODO (D): "Card aging" card: stale threshold, 2 to 30 days (FR-14) #}
     {# TODO (B): "Danger zone" card: archive / delete board (FR-04) #}
   </div>
-{% endblock %}
+  {# ---------- FR-17 Labels (Member D) ---------- #}
+  <section class="card" id="labels">
+    <h2>Labels</h2>
+    {% if labels %}
+      <ul class="label-admin">
+        {% for label in labels %}
+          <li>
+            <form method="post" action="{{ url_for('boards.update_board_label', board_id=board.board_id, label_id=label.label_id) }}">
+              <input type="text" name="name" value="{{ label.name }}" maxlength="30" required aria-label="Label name">
+              <input type="color" name="colour" value="{{ label.colour }}" aria-label="Label colour">
+              <button type="submit" class="btn" {% if board.is_archived %}disabled{% endif %}>Save</button>
+            </form>
+            <form method="post" action="{{ url_for('boards.delete_board_label', board_id=board.board_id, label_id=label.label_id) }}"
+                  onsubmit="return confirm('Delete this label? It is removed from every task that has it.');">
+              <button type="submit" class="btn btn-danger" {% if board.is_archived %}disabled{% endif %}>Delete</button>
+            </form>
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p class="muted">No labels yet.</p>
+    {% endif %}
+    {% if not board.is_archived %}
+      <form method="post" action="{{ url_for('boards.create_board_label', board_id=board.board_id) }}">
+        <label>New label name
+          <input type="text" name="name" maxlength="30" required>
+        </label>
+        <label>Colour
+          <input type="color" name="colour" value="#1E88E5">
+        </label>
+        <button type="submit" class="btn btn-primary">Add label</button>
+      </form>
+    {% endif %}
+  </section>
+  {% endblock %}
