@@ -91,3 +91,70 @@ def test_nfr01_dashboard_and_board_load_performance(app, client):
 
     check_results("Dashboard with 10 boards", dashboard_times)
     check_results("Board with 200 tasks", board_times)
+
+
+def measure_action(action):
+    """Runs one action MEASUREMENTS times and returns the times in seconds."""
+    times = []
+
+    for number in range(MEASUREMENTS):
+        start = time.perf_counter()
+        response = action(number)
+        elapsed = time.perf_counter() - start
+
+        assert response.status_code == 200, response.get_data(as_text=True)
+        times.append(elapsed)
+
+    return times
+
+
+def test_nfr01_create_task_performance(app, client):
+    board_ids = setup_performance_data(app, client)
+    with app.app_context():
+        stage_id = Stage.forBoard(board_ids[0])[0].stage_id
+
+    times = measure_action(lambda n: client.post("/tasks", json={
+        "stage_id": stage_id,
+        "title": f"Timed task {n}",
+        "description": "Created while measuring NFR-01",
+        "priority": "Medium",
+    }))
+
+    check_results("Create task (board with 200 tasks)", times)
+
+
+def test_nfr01_edit_task_performance(app, client):
+    board_ids = setup_performance_data(app, client)
+    with app.app_context():
+        first_stage = Stage.forBoard(board_ids[0])[0]
+        task_id = Task.forStage(first_stage.stage_id)[0].task_id
+
+    def edit(number):
+        with app.app_context():
+            stamp = str(Task.get(task_id).updated_at)
+        return client.post(f"/tasks/{task_id}/edit", json={
+            "title": f"Edited title {number}",
+            "description": "Edited while measuring NFR-01",
+            "priority": "High",
+            "due_date": "",
+            "updated_at": stamp,
+        })
+
+    times = measure_action(edit)
+
+    check_results("Edit task (board with 200 tasks)", times)
+
+
+def test_nfr01_move_task_performance(app, client):
+    board_ids = setup_performance_data(app, client)
+    with app.app_context():
+        stages = Stage.forBoard(board_ids[0])
+        first_id, second_id = stages[0].stage_id, stages[1].stage_id
+        task_id = Task.forStage(first_id)[0].task_id
+
+    times = measure_action(lambda n: client.post(
+        f"/tasks/{task_id}/move",
+        json={"stage_id": second_id if n % 2 == 0 else first_id, "position": 0},
+    ))
+
+    check_results("Move task (board with 200 tasks)", times)
