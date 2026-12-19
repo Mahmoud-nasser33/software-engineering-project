@@ -17,6 +17,7 @@ from controllers.admin import admin_bp
 from controllers.auth import auth_bp
 from controllers.boards import boards_bp
 from controllers.dashboard import dashboard_bp
+from controllers.help import help_bp
 from controllers.notifications import notifications_bp
 from controllers.stages import stages_bp
 from controllers.tasks import tasks_bp
@@ -68,6 +69,7 @@ def create_app(config_name=None, overrides=None):
     app.register_blueprint(tasks_bp)
     app.register_blueprint(admin_bp)
     app.register_blueprint(notifications_bp)
+    app.register_blueprint(help_bp)
 
     @app.before_request
     def keep_session_alive():
