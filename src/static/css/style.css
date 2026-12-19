@@ -208,7 +208,10 @@ input:focus, select:focus, textarea:focus { outline: 3px solid #E0E7FF; border-c
 
 /* ---------- small screens (NFR-03: usable from 360 px) ---------- */
 @media (max-width: 640px) {
-  .appbar { gap: 12px; padding: 0 12px; }
+  /* the bar wraps: brand and user on the first line, the links on a second, scrollable line */
+  .appbar { gap: 6px 12px; padding: 8px 12px; height: auto; min-height: 56px; flex-wrap: wrap; }
+  .appbar-user { margin-left: auto; }
+  .appbar-nav { order: 3; flex-basis: 100%; overflow-x: auto; }
   .page { padding: 12px; }
   .stage { flex-basis: 85vw; }
   .stage-row { grid-template-columns: 70px minmax(0, 1fr) 70px; }
@@ -333,3 +336,7 @@ input[type="color"] { width: 3rem; height: 2.2rem; padding: 0; }
 .view-list { list-style: none; padding: 0; }
 .view-list li { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin-bottom: .4rem; }
 .view-list form, .save-view-form { display: inline-flex; gap: .4rem; align-items: center; margin: 0; }
+/* ---------- FAQ page (Member C) ---------- */
+.faq { max-width: 760px; }
+.faq h2 { font-size: 16px; margin: 20px 0 4px; }
+.faq p { margin: 0; color: var(--ink-2); }
