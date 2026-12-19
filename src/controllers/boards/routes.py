@@ -23,10 +23,9 @@ boards_bp = Blueprint("boards", __name__, url_prefix="/boards")
 #   /<id>/members, /<id>/members/<user_id>/role|remove, /<id>/transfer, /<id>/leave.
 #   Do not reuse these paths. If you add a route with another <int:board_id> path, keep it
 #   different from these.
-# - controllers/stages.py (Member C) still attaches its routes to boards_bp by import, so every
-#   url_for("boards.show_board" / "boards.board_settings" / ...) keeps working. If that file is
-#   ever moved to its own blueprint (bonus 1A) every such url_for in templates and controllers
-#   must be renamed together.
+# - The stage routes and the Board View live in controllers/stages (their own "stages" blueprint
+#   since bonus 1A). Use url_for("stages.show_board") and url_for("stages.board_settings"), not
+#   the "boards." names. See controllers/stages/__init__.py for the full rename list.
 # - Leaving or removing a member unassigns their tasks inside BoardMembership (models/board_membership.py).
 #   Member D: when Task.unassignMember() exists, call it from there (see the NOTE in that file).
 
@@ -90,7 +89,7 @@ def new_board():
         flash(f'Board "{board.name}" created.', "success")
         if not template.getDefaultStages():
             flash("This board has no stages yet. Add the first stage to start placing tasks.", "info")
-        return redirect(url_for("boards.show_board", board_id=board.board_id))
+        return redirect(url_for("stages.show_board", board_id=board.board_id))
 
     return render_template("new_board.html", templates=templates, form=form, errors=errors)
 
@@ -113,9 +112,9 @@ def edit_board(board_id):
                                    "Changed the board description")
     except ValueError as error:
         flash(str(error), "error")
-        return redirect(url_for("boards.board_settings", board_id=board_id))
+        return redirect(url_for("stages.board_settings", board_id=board_id))
     flash("Board saved.", "success")
-    return redirect(url_for("boards.board_settings", board_id=board_id))
+    return redirect(url_for("stages.board_settings", board_id=board_id))
 
 
 @boards_bp.route("/<int:board_id>/archive", methods=["POST"])
@@ -128,7 +127,7 @@ def archive_board(board_id):
             board.archive()
             ActivityLog.record(board_id, session["user_id"], "board_archived", f'Archived the board "{board.name}"')
         flash("Board archived. It is now read-only.", "success")
-    return redirect(url_for("boards.board_settings", board_id=board_id))
+    return redirect(url_for("stages.board_settings", board_id=board_id))
 
 
 @boards_bp.route("/<int:board_id>/restore", methods=["POST"])
@@ -140,7 +139,7 @@ def restore_board(board_id):
             board.restore()
             ActivityLog.record(board_id, session["user_id"], "board_restored", f'Restored the board "{board.name}"')
         flash("Board restored.", "success")
-    return redirect(url_for("boards.board_settings", board_id=board_id))
+    return redirect(url_for("stages.board_settings", board_id=board_id))
 
 
 @boards_bp.route("/<int:board_id>/delete", methods=["POST"])
@@ -151,7 +150,7 @@ def delete_board(board_id):
     board = _board_or_404(board_id)
     if request.form.get("confirm_name", "").strip() != board.name:
         flash("The name you typed does not match. The board was not deleted.", "error")
-        return redirect(url_for("boards.board_settings", board_id=board_id))
+        return redirect(url_for("stages.board_settings", board_id=board_id))
     name = board.name
     with transaction():
         board.delete()
@@ -172,7 +171,7 @@ def duplicate_board(board_id):
         ActivityLog.record(copy.board_id, session["user_id"], "board_created",
                            f'Duplicated the board "{board.name}"' + (" with its tasks" if include_tasks else ""))
     flash(f'Board duplicated as "{copy.name}". You are its Owner.', "success")
-    return redirect(url_for("boards.show_board", board_id=copy.board_id))
+    return redirect(url_for("stages.show_board", board_id=copy.board_id))
 
 
 # ---------- FR-19: activity log ----------
@@ -226,7 +225,7 @@ def accept_invitation(invitation_id):
         flash(str(error), "error")
         return redirect(url_for("boards.my_invitations"))
     flash("You joined the board.", "success")
-    return redirect(url_for("boards.show_board", board_id=invitation.board_id))
+    return redirect(url_for("stages.show_board", board_id=invitation.board_id))
 
 
 @boards_bp.route("/invitations/<int:invitation_id>/decline", methods=["POST"])
