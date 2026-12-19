@@ -174,10 +174,10 @@ def test_label_needs_a_hex_colour_and_viewer_is_refused(client, board):
 # ---------------------------------------------------------------- label settings (Board Settings)
 def _urls(app, board_id, label_id=None):
     with app.test_request_context():
-        urls = {"create": url_for("boards.create_board_label", board_id=board_id)}
+        urls = {"create": url_for("stages.create_board_label", board_id=board_id)}
         if label_id is not None:
-            urls["update"] = url_for("boards.update_board_label", board_id=board_id, label_id=label_id)
-            urls["delete"] = url_for("boards.delete_board_label", board_id=board_id, label_id=label_id)
+            urls["update"] = url_for("stages.update_board_label", board_id=board_id, label_id=label_id)
+            urls["delete"] = url_for("stages.delete_board_label", board_id=board_id, label_id=label_id)
         return urls
 
 

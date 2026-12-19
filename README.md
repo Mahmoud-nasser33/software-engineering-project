@@ -74,7 +74,7 @@ src/
   db.py          SQLite connection, transactions, init-db command
   db/            schema.sql (all tables) and seed.sql (board templates)
   models/        Model layer: one class per table, holds the business rules
-  controllers/   Controller layer: blueprints auth, boards, tasks, dashboard, admin, label_settings
+  controllers/   Controller layer: one blueprint package per domain: auth, boards, stages, tasks, dashboard, admin
   templates/     View layer: Jinja2 pages (base.html is the shared layout)
   static/        css/style.css, js/board.js, js/mentions.js, avatars/
 tests/           pytest unit tests (conftest.py gives each test a fresh database)

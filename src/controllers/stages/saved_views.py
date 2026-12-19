@@ -5,14 +5,13 @@ rename it, delete it. Views are private to the user who made them.
 """
 from flask import abort, flash, redirect, request, session, url_for
 
-from controllers.boards import boards_bp
-from controllers.stages import _load_board, _login_redirect
+from controllers.stages.routes import _load_board, _login_redirect, stages_bp
 from db import transaction
 from models.saved_view import SavedView
 
 
 def _board_url(board_id, query_string=""):
-    url = url_for("boards.show_board", board_id=board_id)
+    url = url_for("stages.show_board", board_id=board_id)
     return f"{url}?{query_string}" if query_string else url
 
 
@@ -24,7 +23,7 @@ def _guard(board_id):
     return session["user_id"]
 
 
-@boards_bp.route("/<int:board_id>/views", methods=["POST"])
+@stages_bp.route("/<int:board_id>/views", methods=["POST"])
 def save_view(board_id):
     """Save the filter currently shown on the board under a name."""
     user_id = _guard(board_id)
@@ -40,7 +39,7 @@ def save_view(board_id):
     return redirect(_board_url(board_id, query_string))
 
 
-@boards_bp.route("/<int:board_id>/views/<int:view_id>/apply", methods=["GET"])
+@stages_bp.route("/<int:board_id>/views/<int:view_id>/apply", methods=["GET"])
 def apply_saved_view(board_id, view_id):
     """One click: redirect to the board with the saved filter."""
     user_id = _guard(board_id)
@@ -52,7 +51,7 @@ def apply_saved_view(board_id, view_id):
     return redirect(_board_url(board_id, view["query_string"]))
 
 
-@boards_bp.route("/<int:board_id>/views/<int:view_id>/rename", methods=["POST"])
+@stages_bp.route("/<int:board_id>/views/<int:view_id>/rename", methods=["POST"])
 def rename_saved_view(board_id, view_id):
     user_id = _guard(board_id)
     if user_id is None:
@@ -69,7 +68,7 @@ def rename_saved_view(board_id, view_id):
     return redirect(_board_url(board_id))
 
 
-@boards_bp.route("/<int:board_id>/views/<int:view_id>/delete", methods=["POST"])
+@stages_bp.route("/<int:board_id>/views/<int:view_id>/delete", methods=["POST"])
 def delete_saved_view(board_id, view_id):
     user_id = _guard(board_id)
     if user_id is None:
