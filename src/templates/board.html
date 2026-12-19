@@ -150,8 +150,20 @@
                 {% if task.is_blocked %}
                   <p class="blocked-reason">⛔ Blocked · {{ task.blocked_reason }}</p>
                 {% endif %}
+                                {% set tags = card_labels.get(task.task_id, []) %}
+                {% if tags %}
+                  <div class="card-labels">
+                    {% for tag in tags %}
+                      <span class="label-tag" style="background: {{ tag.colour }};">{{ tag.name }}</span>
+                    {% endfor %}
+                  </div>
+                {% endif %}
                 <div class="task-meta">
                   <span class="priority priority-{{ task.priority | lower }}">{{ task.priority }}</span>
+                                    {% set check = progress.get(task.task_id) %}
+                  {% if check %}
+                    <span class="checklist-count" title="Checklist: done / total">☑ {{ check[0] }}/{{ check[1] }}</span>
+                  {% endif %}
                                     {% if task.due_date %}
                     <span class="due-date{% if overdue %} due-overdue{% elif due_soon %} due-soon{% endif %}" title="Due date">📅 {{ task.due_date }}{% if overdue %} · Overdue{% elif due_soon %} · Due soon{% endif %}</span>
                   {% endif %}
