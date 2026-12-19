@@ -56,7 +56,7 @@ def test_controllers_run_no_queries():
 
 # Bonus 1C: models whose SQL has moved into src/repositories. Add your model file here
 # when your repository is merged; when every model is listed, 1C is complete.
-MODELS_WITHOUT_SQL = ["base.py", "stage.py", "task_dependency.py", "task_search.py"]
+MODELS_WITHOUT_SQL = ["base.py", "checklist_item.py", "stage.py", "task_dependency.py", "task_search.py"]
 
 
 @pytest.mark.parametrize("name", MODELS_WITHOUT_SQL)
