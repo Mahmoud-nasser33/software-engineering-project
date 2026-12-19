@@ -2,7 +2,7 @@
 
 Owner: jana
 """
-from db import get_db
+from db import get_db, transaction
 from models.user import User
 
 EMAIL = "jana@example.com"
@@ -11,7 +11,7 @@ GENERIC_ERROR = b"Invalid email or password."
 
 
 def _create_user(app):
-    with app.app_context():
+    with app.app_context(), transaction():
         User.register("Jana", EMAIL, PASSWORD)
 
 
