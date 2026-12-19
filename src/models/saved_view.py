@@ -1,14 +1,16 @@
 """SavedView model (saved_views table). Bonus FR-24.
 
 A saved view is a name plus the filter/sort query string of FR-18.
-Every query includes user_id, so one user never sees another user's views.
+The rules live here (name check, clean query string, duplicate names).
+All SQL lives in SavedViewRepository (Bonus 1C), and every query includes
+user_id, so one user never sees another user's views.
 
 Owner: Member D
 """
 import sqlite3
 from urllib.parse import parse_qsl, urlencode
 
-from db import get_db
+from repositories.saved_view_repository import SavedViewRepository
 
 
 class SavedView:
@@ -29,30 +31,21 @@ class SavedView:
     @staticmethod
     def forUser(user_id, board_id):
         """Returns: the user's own views on this board, A to Z."""
-        rows = get_db().execute(
-            "SELECT * FROM saved_views WHERE user_id = ? AND board_id = ? ORDER BY name COLLATE NOCASE",
-            (user_id, board_id),
-        ).fetchall()
-        return [dict(r) for r in rows]
+        return SavedViewRepository.for_user(user_id, board_id)
 
     @staticmethod
     def find(view_id, user_id, board_id):
         """Returns: the view as a dict, or None when it is not this user's view on this board."""
-        row = get_db().execute(
-            "SELECT * FROM saved_views WHERE view_id = ? AND user_id = ? AND board_id = ?",
-            (view_id, user_id, board_id),
-        ).fetchone()
-        return dict(row) if row else None
+        return SavedViewRepository.find_own(view_id, user_id, board_id)
 
     @staticmethod
     def create(user_id, board_id, name, query_string):
         """Returns: the new view id. Raises ValueError for a bad or duplicate name."""
         name = SavedView.cleanName(name)
         try:
-            return get_db().execute(
-                "INSERT INTO saved_views (user_id, board_id, name, query_string) VALUES (?, ?, ?, ?)",
-                (user_id, board_id, name, SavedView.cleanQuery(query_string)),
-            ).lastrowid
+            return SavedViewRepository.insert(
+                user_id=user_id, board_id=board_id, name=name, query_string=SavedView.cleanQuery(query_string)
+            )
         except sqlite3.IntegrityError:
             raise ValueError("You already have a view with that name on this board.") from None
 
@@ -61,19 +54,11 @@ class SavedView:
         """Returns: True if renamed, False if it is not the user's view. Raises ValueError on a bad name."""
         name = SavedView.cleanName(name)
         try:
-            cursor = get_db().execute(
-                "UPDATE saved_views SET name = ? WHERE view_id = ? AND user_id = ? AND board_id = ?",
-                (name, view_id, user_id, board_id),
-            )
+            return SavedViewRepository.rename_own(view_id, user_id, board_id, name)
         except sqlite3.IntegrityError:
             raise ValueError("You already have a view with that name on this board.") from None
-        return cursor.rowcount == 1
 
     @staticmethod
     def delete(view_id, user_id, board_id):
         """Returns: True if deleted, False if it is not the user's view."""
-        cursor = get_db().execute(
-            "DELETE FROM saved_views WHERE view_id = ? AND user_id = ? AND board_id = ?",
-            (view_id, user_id, board_id),
-        )
-        return cursor.rowcount == 1
+        return SavedViewRepository.delete_own(view_id, user_id, board_id)
