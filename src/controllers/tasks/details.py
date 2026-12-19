@@ -12,6 +12,7 @@ from models.board_membership import BoardMembership
 from models.checklist_item import ChecklistItem
 from models.comment import Comment
 from models.label import Label
+from models.notification import Notification
 from models.stage import Stage
 from models.task import Task
 from models.task_dependency import TaskDependency
@@ -203,6 +204,7 @@ def assign_task(task_id):
             else:
                 details = f'Assigned "{task.title}" to {task.assignee().name}'
             ActivityLog.record(board_id, user_id, "task_assigned", details, task_id)
+            Notification.assigned(task, board_id, user_id)   # FR-22
     except ValueError as rejected:
         return _reply(400, str(rejected), board_id, to_task=back)
 
@@ -319,6 +321,7 @@ def add_comment(task_id):
     try:
         with transaction(immediate=True):
             comment = Comment.add(task_id, ctx["user_id"], _form().get("content"))
+            Notification.mentioned(comment, ctx["task"], ctx["board_id"])   # FR-22
             _log(ctx, "comment_added", f'Commented on "{ctx["task"].title}"')
     except ValueError as rejected:
         return _reply(400, str(rejected), ctx["board_id"], to_task=task_id)
