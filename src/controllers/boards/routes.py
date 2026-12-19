@@ -28,10 +28,6 @@ boards_bp = Blueprint("boards", __name__, url_prefix="/boards")
 #   since bonus 1A). Use url_for("stages.show_board") and url_for("stages.board_settings"), not
 #   the "boards." names. See controllers/stages/__init__.py for the full rename list.
 # - Leaving or removing a member unassigns their tasks inside BoardMembership (models/board_membership.py).
-#   Member D: when Task.unassignMember() exists, call it from there (see the NOTE in that file).
-
-# TODO (C): /<board_id>/settings stages: add, rename, reorder, delete -> FR-08
-# TODO (C): stage WIP limit, stale threshold                         -> FR-09, FR-14
 
 
 def _board_or_404(board_id):

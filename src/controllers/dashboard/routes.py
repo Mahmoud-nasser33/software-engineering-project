@@ -16,10 +16,7 @@ from models.board import Board
 from models.dashboard_stats import DashboardStats
 from models.invitation import Invitation
 
-try:
-    from models.comment import Comment
-except ImportError:  # Member D's model is not merged yet
-    Comment = None
+from models.comment import Comment
 
 dashboard_bp = Blueprint("dashboard", __name__)
 
@@ -27,15 +24,8 @@ MENTIONS_LIMIT = 5
 
 
 def _recent_mentions(user_id):
-    """Returns the user's recent mentions.
-
-    Uses Member D's Comment.recentMentionsFor() once it exists on main;
-    until then the dashboard simply shows no mentions.
-    """
-    finder = getattr(Comment, "recentMentionsFor", None)
-    if finder is None:
-        return []
-    return finder(user_id, MENTIONS_LIMIT)
+    """Returns the user's recent mentions (Member D's Comment.recentMentionsFor, FR-16)."""
+    return Comment.recentMentionsFor(user_id, MENTIONS_LIMIT)
 
 
 @dashboard_bp.route("/")
