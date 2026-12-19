@@ -128,7 +128,7 @@
       <h3>Labels</h3>
       <div class="label-tags">
         {% for label in task_labels %}
-          <span class="label-tag" style="background: {{ label.colour }};">
+          <span class="label-tag" data-colour="{{ label.colour }}"></span>
             {{ label.name }}
             {% if can_edit %}
               <form method="post" class="inline-form"
@@ -254,4 +254,9 @@
     {% endif %}
   </section>
   <script src="{{ url_for('static', filename='js/mentions.js') }}"></script>
+  <script>
+  document.querySelectorAll('.label-tag[data-colour]').forEach(function (el) {
+    el.style.background = el.dataset.colour;
+  });
+</script>
   {% endblock %}
