@@ -8,9 +8,11 @@ Every protected route asks this class "what is this user's role on this board?".
 Methods that change data do not commit: the controller wraps them in
 db.transaction(), so a request either saves everything or nothing (NFR-04).
 Rule violations raise ValueError with a message that can be shown to the user.
+
+All SQL lives in MembershipRepository (Bonus 1C); this class keeps the rules.
 """
-from db import get_db
 from models.base import Model
+from repositories.membership_repository import MembershipRepository
 
 ROLES = ("owner", "member", "viewer")
 CHANGEABLE_ROLES = ("member", "viewer")   # the Owner role only moves through transferOwnership()
@@ -19,14 +21,8 @@ CHANGEABLE_ROLES = ("member", "viewer")   # the Owner role only moves through tr
 def _unassign_tasks(board_id, user_id):
     """Clear the assignee of this user's tasks on the board (same transaction as the caller).
 
-    Mirrors the agreed Task.unassignMember(board_id, user_id) of Member D.
-    Returns: how many tasks were unassigned.
-
-    NOTE FOR MEMBER D: this is a temporary copy of your method so FR-07 works before
-    yours is merged. After Task.unassignMember(board_id, user_id) is in main, replace the body
-    with `return Task.unassignMember(board_id, user_id)` (import Task inside the function to
-    avoid a circular import) and keep it returning the number of unassigned tasks: the tests in
-    tests/test_members.py check that number.
+    Uses Member D's Task.unassignMember(board_id, user_id). Returns: how many tasks were
+    unassigned (tests/test_members.py checks that number).
     """
     from models.task import Task  # imported here to avoid a circular import
     return Task.unassignMember(board_id, user_id)
@@ -35,6 +31,7 @@ def _unassign_tasks(board_id, user_id):
 class BoardMembership(Model):
     TABLE = "board_memberships"
     ID = "board_id"   # the key is (board_id, user_id): use find(), not get()
+    REPOSITORY = MembershipRepository
 
     @classmethod
     def get(cls, record_id):
@@ -43,11 +40,7 @@ class BoardMembership(Model):
     @classmethod
     def find(cls, board_id, user_id):
         """Returns: BoardMembership or None (the user is not on this board)."""
-        row = get_db().execute(
-            "SELECT * FROM board_memberships WHERE board_id = ? AND user_id = ?",
-            (board_id, user_id),
-        ).fetchone()
-        return cls.from_row(row)
+        return MembershipRepository.find_member(board_id, user_id)
 
     @classmethod
     def members(cls, board_id):
@@ -59,13 +52,7 @@ class BoardMembership(Model):
         NOTE FOR D AND C: every item has user_id, name, email, avatar and role
         ('owner', 'member' or 'viewer'). For assignee lists keep only owner and member.
         """
-        rows = get_db().execute(
-            "SELECT bm.*, u.name, u.email, u.avatar FROM board_memberships bm "
-            "JOIN users u ON u.user_id = bm.user_id WHERE bm.board_id = ? "
-            "ORDER BY bm.role = 'owner' DESC, u.name COLLATE NOCASE",
-            (board_id,),
-        ).fetchall()
-        return [cls.from_row(r) for r in rows]
+        return MembershipRepository.members(board_id)
 
     @classmethod
     def add(cls, board_id, user_id, role):
@@ -75,10 +62,7 @@ class BoardMembership(Model):
         """
         if role not in ROLES:
             raise ValueError("Role must be owner, member or viewer.")
-        get_db().execute(
-            "INSERT INTO board_memberships (board_id, user_id, role) VALUES (?, ?, ?)",
-            (board_id, user_id, role),
-        )
+        MembershipRepository.insert(board_id=board_id, user_id=user_id, role=role)
         return cls.find(board_id, user_id)
 
     # ---------- FR-07: manage members ----------
@@ -96,10 +80,7 @@ class BoardMembership(Model):
             raise ValueError("Choose Team Member or Viewer.")
         if role == self.role:
             return 0
-        get_db().execute(
-            "UPDATE board_memberships SET role = ? WHERE board_id = ? AND user_id = ?",
-            (role, self.board_id, self.user_id),
-        )
+        MembershipRepository.set_role(self.board_id, self.user_id, role)
         self.role = role
         return _unassign_tasks(self.board_id, self.user_id) if role == "viewer" else 0
 
@@ -112,10 +93,7 @@ class BoardMembership(Model):
         if self.role == "owner":
             raise ValueError("The Board Owner cannot be removed. Transfer ownership first.")
         unassigned = _unassign_tasks(self.board_id, self.user_id)
-        get_db().execute(
-            "DELETE FROM board_memberships WHERE board_id = ? AND user_id = ?",
-            (self.board_id, self.user_id),
-        )
+        MembershipRepository.remove(self.board_id, self.user_id)
         return unassigned
 
     def leave(self):
@@ -141,15 +119,8 @@ class BoardMembership(Model):
         target = BoardMembership.find(self.board_id, new_owner_id)
         if target is None:
             raise ValueError("The new owner must be a member of this board.")
-        conn = get_db()
-        conn.execute(
-            "UPDATE board_memberships SET role = 'member' WHERE board_id = ? AND user_id = ?",
-            (self.board_id, self.user_id),
-        )
-        conn.execute(
-            "UPDATE board_memberships SET role = 'owner' WHERE board_id = ? AND user_id = ?",
-            (self.board_id, new_owner_id),
-        )
+        MembershipRepository.set_role(self.board_id, self.user_id, "member")
+        MembershipRepository.set_role(self.board_id, new_owner_id, "owner")
         self.role = "member"
         return BoardMembership.find(self.board_id, new_owner_id)
 

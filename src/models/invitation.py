@@ -12,13 +12,15 @@ Rule violations raise ValueError with a message that can be shown to the user.
 
 The database stores times with CURRENT_TIMESTAMP, which is UTC, so every time
 comparison here uses UTC too.
+
+All SQL lives in InvitationRepository (Bonus 1C); this class keeps the rules.
 """
 from datetime import datetime, timedelta, timezone
 
-from db import get_db
 from models.base import Model
 from models.board_membership import BoardMembership
 from models.user import User
+from repositories.invitation_repository import InvitationRepository
 
 INVITABLE_ROLES = ("member", "viewer")
 DEFAULT_DAYS = 7
@@ -37,6 +39,7 @@ def _now():
 class Invitation(Model):
     TABLE = "invitations"
     ID = "invitation_id"
+    REPOSITORY = InvitationRepository
 
     # ---------- queries ----------
 
@@ -52,28 +55,12 @@ class Invitation(Model):
         the invitations page is url_for("boards.my_invitations"). Fields per item:
         invitation_id, board_id, board_name, inviter_name, role, sent_at, expires_at.
         """
-        rows = get_db().execute(
-            "SELECT i.*, b.name AS board_name, u.name AS inviter_name "
-            "FROM invitations i "
-            "JOIN boards b ON b.board_id = i.board_id "
-            "JOIN users u ON u.user_id = i.inviter_id "
-            "WHERE i.invitee_id = ? AND i.status = 'pending' AND i.expires_at > ? "
-            "ORDER BY i.sent_at DESC, i.invitation_id DESC",
-            (user_id, _now()),
-        ).fetchall()
-        return [cls.from_row(r) for r in rows]
+        return InvitationRepository.pending_for_user(user_id, _now())
 
     @classmethod
     def pendingForBoard(cls, board_id):
         """Returns: list of the open invitations of a board (Members page, Owner view)."""
-        rows = get_db().execute(
-            "SELECT i.*, u.name AS invitee_name, u.email AS invitee_email "
-            "FROM invitations i JOIN users u ON u.user_id = i.invitee_id "
-            "WHERE i.board_id = ? AND i.status = 'pending' AND i.expires_at > ? "
-            "ORDER BY i.sent_at DESC, i.invitation_id DESC",
-            (board_id, _now()),
-        ).fetchall()
-        return [cls.from_row(r) for r in rows]
+        return InvitationRepository.pending_for_board(board_id, _now())
 
     # ---------- FR-06: send ----------
 
@@ -96,26 +83,16 @@ class Invitation(Model):
         if BoardMembership.find(board_id, invitee.user_id) is not None:
             raise ValueError(f"{invitee.name} is already on this board.")
 
-        conn = get_db()
         # an old unanswered invitation must not block a new one (unique index)
-        conn.execute(
-            "UPDATE invitations SET status = 'expired' "
-            "WHERE board_id = ? AND invitee_id = ? AND status = 'pending' AND expires_at <= ?",
-            (board_id, invitee.user_id, _now()),
-        )
-        if conn.execute(
-            "SELECT 1 FROM invitations WHERE board_id = ? AND invitee_id = ? AND status = 'pending'",
-            (board_id, invitee.user_id),
-        ).fetchone():
+        InvitationRepository.expire_old(board_id, invitee.user_id, _now())
+        if InvitationRepository.has_pending(board_id, invitee.user_id):
             raise ValueError(f"{invitee.name} already has a pending invitation to this board.")
 
         sent = _utcnow()
-        invitation_id = conn.execute(
-            "INSERT INTO invitations (board_id, inviter_id, invitee_id, role, sent_at, expires_at) "
-            "VALUES (?, ?, ?, ?, ?, ?)",
-            (board_id, inviter_id, invitee.user_id, role,
-             sent.strftime(_FORMAT), (sent + timedelta(days=days)).strftime(_FORMAT)),
-        ).lastrowid
+        invitation_id = InvitationRepository.insert(
+            board_id=board_id, inviter_id=inviter_id, invitee_id=invitee.user_id, role=role,
+            sent_at=sent.strftime(_FORMAT), expires_at=(sent + timedelta(days=days)).strftime(_FORMAT),
+        )
         return cls.get(invitation_id)
 
     # ---------- FR-06: answer ----------
@@ -160,7 +137,5 @@ class Invitation(Model):
             raise ValueError("This invitation has expired. Ask the Board Owner to send a new one.")
 
     def _set_status(self, status):
-        get_db().execute(
-            "UPDATE invitations SET status = ? WHERE invitation_id = ?", (status, self.invitation_id)
-        )
+        InvitationRepository.update(self.invitation_id, status=status)
         self.status = status
