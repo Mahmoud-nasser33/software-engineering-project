@@ -1,24 +1,26 @@
 """Task model (tasks table). FR-10 to FR-14.
 
 Owner: Member C, D
+
+The rules live here (title and priority checks, who may be assigned, the
+overdue and stale rules). All SQL lives in TaskRepository (Bonus 1C).
 """
-from db import get_db
-from models.base import Model
 from datetime import datetime, timedelta, date
+
+from models.base import Model
+from repositories.task_repository import TaskRepository
 
 
 class Task(Model):
     TABLE = "tasks"
     ID = "task_id"
+    REPOSITORY = TaskRepository
     PRIORITIES = ("Low", "Medium", "High")
 
     @classmethod
     def forStage(cls, stage_id):
         """Returns: list of the stage's tasks, top to bottom (C, Board View)."""
-        rows = get_db().execute(
-            "SELECT * FROM tasks WHERE stage_id = ? ORDER BY position, task_id", (stage_id,)
-        ).fetchall()
-        return [cls.from_row(r) for r in rows]
+        return TaskRepository.for_stage(stage_id)
 
     @classmethod
     def create(cls, stage, created_by, title, description=None, priority="Medium"):
@@ -38,15 +40,16 @@ class Task(Model):
             raise ValueError("Priority must be Low, Medium or High.")
         description = (description or "").strip() or None
 
-        conn = get_db()
-        # make room at the top: every card of the stage moves one place down
-        conn.execute("UPDATE tasks SET position = position + 1 WHERE stage_id = ?", (stage.stage_id,))
-        task_id = conn.execute(
-            "INSERT INTO tasks (stage_id, created_by, title, description, priority, position) "
-            "VALUES (?, ?, ?, ?, ?, 1)",
-            (stage.stage_id, created_by, title, description, priority),
-        ).lastrowid
-        return cls.get(task_id)
+        TaskRepository.make_room_at_top(stage.stage_id)
+        task_id = TaskRepository.insert(
+            stage_id=stage.stage_id, created_by=created_by, title=title,
+            description=description, priority=priority, position=1,
+        )
+        return TaskRepository.get(task_id)
+
+    def _reload(self):
+        fresh = TaskRepository.get(self.task_id)
+        self.__dict__.update(vars(fresh))
 
     def moveTo(self, stage, position=0):
         """Returns: None (C, FR-13).
@@ -56,28 +59,12 @@ class Task(Model):
         age (last_activity_at, FR-14). The WIP and Blocked checks are done by the
         controller before calling this, inside the same transaction (SD-4).
         """
-        conn = get_db()
-        others = [r[0] for r in conn.execute(
-            "SELECT task_id FROM tasks WHERE stage_id = ? AND task_id != ? ORDER BY position, task_id",
-            (stage.stage_id, self.task_id),
-        )]
+        others = TaskRepository.other_ids_in_stage(stage.stage_id, self.task_id)
         position = max(0, min(position, len(others)))
         others.insert(position, self.task_id)
-
-        conn.execute(
-            "UPDATE tasks SET stage_id = ?, last_activity_at = CURRENT_TIMESTAMP, "
-            "updated_at = CURRENT_TIMESTAMP WHERE task_id = ?",
-            (stage.stage_id, self.task_id),
-        )
-        for index, task_id in enumerate(others, start=1):
-            conn.execute("UPDATE tasks SET position = ? WHERE task_id = ?", (index, task_id))
-
-        fresh = conn.execute(
-            "SELECT stage_id, position, last_activity_at, updated_at FROM tasks WHERE task_id = ?",
-            (self.task_id,),
-        ).fetchone()
-        for column in fresh.keys():
-            setattr(self, column, fresh[column])
+        TaskRepository.place_in_stage(self.task_id, stage.stage_id)
+        TaskRepository.set_positions(others)
+        self._reload()
 
     def assign(self, user):
         """Returns: None (D, FR-12). `user` is a User or a user id; None clears the assignee.
@@ -87,28 +74,12 @@ class Task(Model):
         Assigning counts as card activity, so the card age is reset (FR-14).
         """
         user_id = getattr(user, "user_id", user)
-        conn = get_db()
         if user_id is not None:
-            row = conn.execute(
-                "SELECT bm.role FROM board_memberships bm "
-                "JOIN stages s ON s.board_id = bm.board_id "
-                "WHERE s.stage_id = ? AND bm.user_id = ?",
-                (self.stage_id, user_id),
-            ).fetchone()
-            if row is None or row["role"] not in ("owner", "member"):
+            role = TaskRepository.role_in_board_of_stage(self.stage_id, user_id)
+            if role not in ("owner", "member"):
                 raise ValueError("Only the board's Owner and Team Members can be assigned to a task.")
-
-        conn.execute(
-            "UPDATE tasks SET assignee_id = ?, last_activity_at = CURRENT_TIMESTAMP, "
-            "updated_at = CURRENT_TIMESTAMP WHERE task_id = ?",
-            (user_id, self.task_id),
-        )
-        fresh = conn.execute(
-            "SELECT assignee_id, last_activity_at, updated_at FROM tasks WHERE task_id = ?",
-            (self.task_id,),
-        ).fetchone()
-        for column in fresh.keys():
-            setattr(self, column, fresh[column])
+        TaskRepository.set_assignee(self.task_id, user_id)
+        self._reload()
 
     def assignee(self):
         """Returns: the assigned User, or None (D, FR-12)."""
@@ -116,11 +87,6 @@ class Task(Model):
             return None
         from models.user import User
         return User.get(self.assignee_id)
-
-    def _reload(self):
-        row = get_db().execute("SELECT * FROM tasks WHERE task_id = ?", (self.task_id,)).fetchone()
-        for column in row.keys():
-            setattr(self, column, row[column])
 
     def update(self, title, description, priority, due_date=None):
         """Returns: None (D, FR-11, FR-14). Raises ValueError with a readable message."""
@@ -136,11 +102,7 @@ class Task(Model):
             except ValueError:
                 raise ValueError("Enter a valid due date.")
         description = (description or "").strip() or None
-        get_db().execute(
-            "UPDATE tasks SET title = ?, description = ?, priority = ?, due_date = ?, "
-            "last_activity_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP WHERE task_id = ?",
-            (title, description, priority, due, self.task_id),
-        )
+        TaskRepository.save_details(self.task_id, title, description, priority, due)
         self._reload()
 
     def block(self, reason):
@@ -148,32 +110,24 @@ class Task(Model):
         reason = (reason or "").strip()
         if not 1 <= len(reason) <= 100:
             raise ValueError("A Blocked task needs a reason of 1 to 100 characters.")
-        get_db().execute(
-            "UPDATE tasks SET is_blocked = 1, blocked_reason = ?, "
-            "last_activity_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP WHERE task_id = ?",
-            (reason, self.task_id),
-        )
+        TaskRepository.set_blocked(self.task_id, reason)
         self._reload()
 
     def unblock(self):
         """Returns: None (D, FR-11)."""
-        get_db().execute(
-            "UPDATE tasks SET is_blocked = 0, blocked_reason = NULL, "
-            "last_activity_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP WHERE task_id = ?",
-            (self.task_id,),
-        )
+        TaskRepository.clear_blocked(self.task_id)
         self._reload()
 
     def delete(self):
         """Returns: None (D, FR-11). The controller checks that the user is the Board Owner."""
-        get_db().execute("DELETE FROM tasks WHERE task_id = ?", (self.task_id,))
+        TaskRepository.delete(self.task_id)
 
     def touch(self):
         """Returns: None (D, FR-14). Resets the card's age after a comment, checklist or label change.
 
         updated_at is NOT changed on purpose: it is the edit-conflict stamp of FR-11.
         """
-        get_db().execute("UPDATE tasks SET last_activity_at = CURRENT_TIMESTAMP WHERE task_id = ?", (self.task_id,))
+        TaskRepository.touch(self.task_id)
         self._reload()
 
     @classmethod
@@ -182,33 +136,15 @@ class Task(Model):
 
         Does not commit: B calls it inside the same transaction that removes the membership.
         """
-        cursor = get_db().execute(
-            "UPDATE tasks SET assignee_id = NULL, last_activity_at = CURRENT_TIMESTAMP, "
-            "updated_at = CURRENT_TIMESTAMP "
-            "WHERE assignee_id = ? AND stage_id IN (SELECT stage_id FROM stages WHERE board_id = ?)",
-            (user_id, board_id),
-        )
-        return cursor.rowcount
+        return TaskRepository.unassign_member(board_id, user_id)
 
     def assignableUsers(self):
         """Returns: list of {user_id, name} for the assignee dropdown: the board's Owner and Team Members."""
-        rows = get_db().execute(
-            "SELECT u.user_id, u.name FROM board_memberships bm "
-            "JOIN users u ON u.user_id = bm.user_id "
-            "JOIN stages s ON s.board_id = bm.board_id "
-            "WHERE s.stage_id = ? AND bm.role IN ('owner', 'member') ORDER BY u.name",
-            (self.stage_id,),
-        ).fetchall()
-        return [dict(r) for r in rows]
+        return TaskRepository.assignable_users(self.stage_id)
 
     def isInCompletionStage(self):
         """True if the task sits in the board's rightmost (completion) stage."""
-        row = get_db().execute(
-            "SELECT s.position = (SELECT MAX(position) FROM stages WHERE board_id = s.board_id) AS done "
-            "FROM stages s WHERE s.stage_id = ?",
-            (self.stage_id,),
-        ).fetchone()
-        return bool(row and row["done"])
+        return TaskRepository.is_in_completion_stage(self.stage_id)
 
     def _due_deadline(self):
         """End of the due day (start of the next day), or None if there is no due date."""

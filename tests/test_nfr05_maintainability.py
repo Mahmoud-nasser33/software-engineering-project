@@ -59,7 +59,7 @@ def test_controllers_run_no_queries():
 
 MODELS_WITHOUT_SQL = [
     "base.py", "checklist_item.py", "comment.py", "label.py", "saved_view.py",
-    "stage.py", "task_dependency.py", "task_search.py",
+    "stage.py", "task.py", "task_dependency.py", "task_search.py",
 ]
 
 
