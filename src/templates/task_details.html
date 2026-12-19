@@ -8,7 +8,7 @@
 
   <section class="card task-panel">
     <p class="muted">
-      <a href="{{ url_for('boards.show_board', board_id=board.board_id) }}">← Back to the board</a>
+      <a href="{{ url_for('stages.show_board', board_id=board.board_id) }}">← Back to the board</a>
       · Stage: {{ stage.name }}
     </p>
     <h2>{{ task.title }}</h2>

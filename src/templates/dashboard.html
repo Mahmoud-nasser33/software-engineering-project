@@ -14,31 +14,31 @@
   <div class="counter-grid">
 
     <a class="card counter"
-       href="{{ url_for('boards.show_board', board_id=stats.assigned.board_id, assignee='me') if stats.assigned.board_id else '#' }}">
+       href="{{ url_for('stages.show_board', board_id=stats.assigned.board_id, assignee='me') if stats.assigned.board_id else '#' }}">
       <span class="counter-number">{{ counters.assigned }}</span>
       <span class="counter-label">Assigned to me</span>
     </a>
 
     <a class="card counter is-red"
-       href="{{ url_for('boards.show_board', board_id=stats.overdue.board_id, assignee='me', due='overdue') if stats.overdue.board_id else '#' }}">
+       href="{{ url_for('stages.show_board', board_id=stats.overdue.board_id, assignee='me', due='overdue') if stats.overdue.board_id else '#' }}">
       <span class="counter-number">{{ counters.overdue }}</span>
       <span class="counter-label">Overdue</span>
     </a>
 
     <a class="card counter is-amber"
-       href="{{ url_for('boards.show_board', board_id=stats.due_soon.board_id, assignee='me', due='week') if stats.due_soon.board_id else '#' }}">
+       href="{{ url_for('stages.show_board', board_id=stats.due_soon.board_id, assignee='me', due='week') if stats.due_soon.board_id else '#' }}">
       <span class="counter-number">{{ counters.due_soon }}</span>
       <span class="counter-label">Due in 7 days</span>
     </a>
 
     <a class="card counter is-red"
-       href="{{ url_for('boards.show_board', board_id=stats.blocked.board_id, assignee='me', status='blocked') if stats.blocked.board_id else '#' }}">
+       href="{{ url_for('stages.show_board', board_id=stats.blocked.board_id, assignee='me', status='blocked') if stats.blocked.board_id else '#' }}">
       <span class="counter-number">{{ counters.blocked }}</span>
       <span class="counter-label">Blocked</span>
     </a>
 
     <a class="card counter"
-       href="{{ url_for('boards.show_board', board_id=stats.stale.board_id, assignee='me', status='stale') if stats.stale.board_id else '#' }}">
+       href="{{ url_for('stages.show_board', board_id=stats.stale.board_id, assignee='me', status='stale') if stats.stale.board_id else '#' }}">
       <span class="counter-number">{{ counters.stale }}</span>
       <span class="counter-label">Stale</span>
     </a>
@@ -53,7 +53,7 @@
         <div class="board-grid">
           {% for board in boards %}
             <a class="card board-card"
-               href="{{ url_for('boards.show_board', board_id=board.board_id) }}">
+               href="{{ url_for('stages.show_board', board_id=board.board_id) }}">
               <span class="pill pill-role">{{ board.role | capitalize }}</span>
               <h2>{{ board.name }}</h2>
               <p class="muted">{{ board.description or "No description" }}</p>

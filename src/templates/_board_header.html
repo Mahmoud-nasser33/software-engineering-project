@@ -16,7 +16,7 @@
     </details>
   </div>
   <nav class="tabs" aria-label="Board sections">
-    <a href="{{ url_for('boards.show_board', board_id=board.board_id) }}"
+    <a href="{{ url_for('stages.show_board', board_id=board.board_id) }}"
        {% if active_tab == 'board' %}class="active" aria-current="page"{% endif %}>Board</a>
     {# NOTE: Members tab added by Member B (FR-06 / FR-07). Keep it when you edit the tabs;
        set active_tab = "members" on that page. #}
@@ -25,7 +25,7 @@
     <a href="{{ url_for('boards.activity_log', board_id=board.board_id) }}"
        {% if active_tab == 'activity' %}class="active" aria-current="page"{% endif %}>Activity log</a>
     {% if membership.role == 'owner' %}
-      <a href="{{ url_for('boards.board_settings', board_id=board.board_id) }}"
+      <a href="{{ url_for('stages.board_settings', board_id=board.board_id) }}"
          {% if active_tab == 'settings' %}class="active" aria-current="page"{% endif %}>Settings</a>
     {% endif %}
   </nav>
