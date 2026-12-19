@@ -14,6 +14,8 @@
         <button class="btn btn-secondary" type="submit">Duplicate board</button>
       </form>
     </details>
+    {# FR-26 (Member A, bonus): the tasks shown, with the current filters, as a CSV file #}
+    <a class="btn btn-secondary" href="{{ url_for('stages.export_csv', board_id=board.board_id, **request.args) }}">Export CSV</a>
   </div>
   <nav class="tabs" aria-label="Board sections">
     <a href="{{ url_for('stages.show_board', board_id=board.board_id) }}"

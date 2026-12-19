@@ -5,11 +5,12 @@ Owner: Member C. FR-08 stages, FR-09 WIP limits, FR-13 Board View for moving tas
 These routes have their own blueprint, "stages" (bonus 1A), with the same /boards/...
 URLs as before. Endpoint names start with "stages." (see controllers/stages/__init__.py).
 """
-from flask import Blueprint, abort, flash, redirect, render_template, request, session, url_for
+from flask import Blueprint, Response, abort, flash, redirect, render_template, request, session, url_for
 
 from db import transaction
 from models.activity_log import ActivityLog
 from models.board import Board
+from models.board_export import BoardExport
 from models.board_membership import BoardMembership
 from models.checklist_item import ChecklistItem
 from models.label import Label
@@ -80,6 +81,20 @@ def show_board(board_id):
         assignees=TaskSearch.assigneeChoices(board_id), labels=TaskSearch.labelChoices(board_id),
         priorities=Task.PRIORITIES, due_choices=DUE_CHOICES, status_choices=STATUS_CHOICES, sorts=SORTS,
     )
+
+
+@stages_bp.route("/<int:board_id>/export.csv")
+def export_csv(board_id):
+    """FR-26 (bonus): download the tasks the Board View shows, with the same filters, as CSV.
+
+    Any member may export, a Viewer and an archived board included: exporting changes nothing.
+    """
+    if "user_id" not in session:
+        return _login_redirect()
+    board, _membership = _load_board(board_id, owner_only=False)
+    export = BoardExport(board, request.args, session["user_id"])
+    return Response(export.toCsv(), mimetype="text/csv",
+                    headers={"Content-Disposition": f'attachment; filename="{export.filename()}"'})
 
 
 # ---------- Board Settings: stages and WIP limits (FR-08, FR-09) ----------
