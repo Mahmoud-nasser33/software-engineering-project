@@ -159,6 +159,22 @@ def delete_board(board_id):
     return redirect(url_for("boards.list_boards"))
 
 
+# ---------- FR-23: duplicate a board (bonus 2) ----------
+
+@boards_bp.route("/<int:board_id>/duplicate", methods=["POST"])
+@board_role()
+def duplicate_board(board_id):
+    """Any member may copy a board; the person who copies becomes the Owner of the copy."""
+    board = _board_or_404(board_id)
+    include_tasks = request.form.get("include_tasks") == "1"
+    with transaction():
+        copy = board.duplicate(session["user_id"], include_tasks=include_tasks)
+        ActivityLog.record(copy.board_id, session["user_id"], "board_created",
+                           f'Duplicated the board "{board.name}"' + (" with its tasks" if include_tasks else ""))
+    flash(f'Board duplicated as "{copy.name}". You are its Owner.', "success")
+    return redirect(url_for("boards.show_board", board_id=copy.board_id))
+
+
 # ---------- FR-19: activity log ----------
 
 @boards_bp.route("/<int:board_id>/activity")
