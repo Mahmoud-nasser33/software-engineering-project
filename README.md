@@ -1,10 +1,12 @@
 # Team Task & Kanban Management Board
 
-CSAI 203 – Introduction to Software Engineering, Fall 2026 · Team #
+CSAI 203 – Introduction to Software Engineering, Fall 2026
 
 A web app where small teams organise their work on Kanban boards: customisable stages with WIP limits,
-tasks with assignees, due dates, Blocked flags and stale-card fading, an activity log and a dashboard.
-Built with Python, Flask and SQLite following the Model–View–Controller pattern.
+tasks with assignees, due dates, Blocked flags and stale-card fading, task dependencies, an activity log
+and a dashboard. Each task also has a checklist with a progress counter (for example 2/4), comments with
+@mentions of board members, and coloured labels. Built with Python, Flask and SQLite following the
+Model–View–Controller pattern.
 
 ## Team
 
@@ -13,15 +15,24 @@ Built with Python, Flask and SQLite following the Model–View–Controller patt
 | A |Jana | Accounts and access |
 | B |Sakr | Boards, tasks and history |
 | C |Amar | Skeleton, stages and task flow |
-| D |Sara | Task details |
+| D | Sara | Task details, checklists (FR-15), comments and @mentions (FR-16), labels (FR-17) |
+
+## Features
+
+- Boards, stages and WIP limits, task creation and moving, assignees and due dates
+- Blocked flag, stale-card fading, task dependencies
+- **Checklists:** add, edit, tick and delete items; the card shows done/total (FR-15)
+- **Comments and @mentions:** only board members can be mentioned; only the author can edit or delete a comment (FR-16)
+- **Labels:** coloured tags per board; the Owner manages them in Board Settings (FR-17)
+- Activity log and dashboard
 
 ## Run it locally
 
 Requires Python 3.10 or newer.
 
 ```bash
-git clone <repo-url>
-cd kanban-board
+git clone https://github.com/Mahmoud-nasser33/software-engineering-project.git
+cd software-engineering-project
 python -m venv .venv
 .venv\Scripts\activate            # Windows  (macOS/Linux: source .venv/bin/activate)
 pip install -r requirements.txt
@@ -63,9 +74,9 @@ src/
   db.py          SQLite connection, transactions, init-db command
   db/            schema.sql (all tables) and seed.sql (board templates)
   models/        Model layer: one class per table, holds the business rules
-  controllers/   Controller layer: blueprints auth, boards, tasks, dashboard, admin
+  controllers/   Controller layer: blueprints auth, boards, tasks, dashboard, admin, label_settings
   templates/     View layer: Jinja2 pages (base.html is the shared layout)
-  static/        css/style.css, js/board.js, avatars/
+  static/        css/style.css, js/board.js, js/mentions.js, avatars/
 tests/           pytest unit tests (conftest.py gives each test a fresh database)
 deployment/      Docker and deployment files (Phase 5)
 ```
@@ -78,7 +89,9 @@ deployment/      Docker and deployment files (Phase 5)
 - Pull `main` into your branch before you start work and before opening a pull request.
 - Do not delete branches after merging.
 
+
+
 ## Documents
 
-- [Software Requirements Specification](docs/)
-- [Design Document](docs/)
+All project documents (SRS, Design Document and reports) are in the [docs](docs/) folder.
+Deployment and CI: [deployment/README.md](deployment/README.md)
