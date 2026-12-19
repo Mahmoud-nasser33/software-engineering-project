@@ -22,9 +22,7 @@
         <a href="{{ url_for('dashboard.home') }}">Dashboard</a>
         <a href="{{ url_for('boards.list_boards') }}">Boards</a>
         <a href="{{ url_for('boards.my_invitations') }}">Invitations{% if pending_invitation_count %} <span class="pill pill-role">{{ pending_invitation_count }}</span>{% endif %}</a>
-        {# NOTE FOR MEMBER A: the Invitations link above (Member B, FR-06) uses pending_invitation_count,
-           which app.py supplies through a context processor. Keep it when you add the Admin link. #}
-        {# TODO: FAQ, Admin for admins only (FR-21) #}
+        <a href="{{ url_for('notifications.inbox') }}">Notifications{% if unread_notification_count %} <span class="pill pill-role">{{ unread_notification_count }}</span>{% endif %}</a>
       {% endif %}
     </nav>
     <div class="appbar-user">
