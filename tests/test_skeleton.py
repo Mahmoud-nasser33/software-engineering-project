@@ -9,6 +9,7 @@ EXPECTED_TABLES = {
     "comments", "comment_mentions", "activity_log",
     "task_dependencies",  # FR-25 (bonus), from db/migrations
     "saved_views",  # FR-24 (bonus)
+    "notifications",  # FR-22 (bonus), from db/migrations
 }
 
 
