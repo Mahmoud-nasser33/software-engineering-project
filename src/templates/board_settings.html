@@ -67,7 +67,7 @@
           {% set form_id = "stage-form-" ~ stage.stage_id %}
           <div class="stage-row{% if has_error %} has-error{% endif %}" role="row">
             <span class="order-buttons" role="cell">
-              <form method="post" action="{{ url_for('boards.reorder_stage', board_id=board.board_id, stage_id=stage.stage_id) }}">
+              <form method="post" action="{{ url_for('stages.reorder_stage', board_id=board.board_id, stage_id=stage.stage_id) }}">
                 <button class="icon-btn" name="direction" value="up" {% if loop.first %}disabled{% endif %}
                         aria-label="Move {{ stage.name }} left">&larr;</button>
                 <button class="icon-btn" name="direction" value="down" {% if loop.last %}disabled{% endif %}
@@ -76,7 +76,7 @@
             </span>
             <span role="cell" class="stage-name-cell">
               <form id="{{ form_id }}" method="post"
-                    action="{{ url_for('boards.update_stage', board_id=board.board_id, stage_id=stage.stage_id) }}"></form>
+                    action="{{ url_for('stages.update_stage', board_id=board.board_id, stage_id=stage.stage_id) }}"></form>
               <input form="{{ form_id }}" name="name" maxlength="40" required aria-label="Name of stage {{ loop.index }}"
                      value="{{ form.get('name') if has_error else stage.name }}"
                      {% if has_error %}class="field-error"{% endif %}>
@@ -92,7 +92,7 @@
             </span>
             <span role="cell" class="row-actions">
               <button form="{{ form_id }}" class="btn btn-secondary">Save</button>
-              <form method="post" action="{{ url_for('boards.delete_stage', board_id=board.board_id, stage_id=stage.stage_id) }}"
+              <form method="post" action="{{ url_for('stages.delete_stage', board_id=board.board_id, stage_id=stage.stage_id) }}"
                     data-confirm="Delete the stage “{{ stage.name }}”?" onsubmit="return confirm(this.dataset.confirm);">
                 {% if row.count %}
                   <button class="btn btn-danger" disabled title="Move its {{ row.count }} task{{ 's' if row.count != 1 }} out first">Delete</button>
@@ -110,7 +110,7 @@
         {% endfor %}
       </div>
 
-      <form class="add-stage" method="post" action="{{ url_for('boards.add_stage', board_id=board.board_id) }}">
+      <form class="add-stage" method="post" action="{{ url_for('stages.add_stage', board_id=board.board_id) }}">
         <div>
           <label for="new-stage-name">New stage</label>
           <input id="new-stage-name" name="name" maxlength="40" required placeholder="e.g. Review"
@@ -137,12 +137,12 @@
       <ul class="label-admin">
         {% for label in labels %}
           <li>
-            <form method="post" action="{{ url_for('boards.update_board_label', board_id=board.board_id, label_id=label.label_id) }}">
+            <form method="post" action="{{ url_for('stages.update_board_label', board_id=board.board_id, label_id=label.label_id) }}">
               <input type="text" name="name" value="{{ label.name }}" maxlength="30" required aria-label="Label name">
               <input type="color" name="colour" value="{{ label.colour }}" aria-label="Label colour">
               <button type="submit" class="btn" {% if board.is_archived %}disabled{% endif %}>Save</button>
             </form>
-            <form method="post" action="{{ url_for('boards.delete_board_label', board_id=board.board_id, label_id=label.label_id) }}"
+            <form method="post" action="{{ url_for('stages.delete_board_label', board_id=board.board_id, label_id=label.label_id) }}"
                   onsubmit="return confirm('Delete this label? It is removed from every task that has it.');">
               <button type="submit" class="btn btn-danger" {% if board.is_archived %}disabled{% endif %}>Delete</button>
             </form>
@@ -153,7 +153,7 @@
       <p class="muted">No labels yet.</p>
     {% endif %}
     {% if not board.is_archived %}
-      <form method="post" action="{{ url_for('boards.create_board_label', board_id=board.board_id) }}">
+      <form method="post" action="{{ url_for('stages.create_board_label', board_id=board.board_id) }}">
         <label>New label name
           <input type="text" name="name" maxlength="30" required>
         </label>
