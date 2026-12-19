@@ -171,3 +171,12 @@ def test_existing_database_gets_the_new_table_on_start(tmp_path):
     with app.app_context():
         assert get_db().execute(
             "SELECT name FROM sqlite_master WHERE name = 'task_dependencies'").fetchone() is not None
+
+
+def test_stylesheet_keeps_the_waits_for_list_styles():
+    """FR-25: the "Waits for" list and its Remove links are styled; a merge once dropped these rules."""
+    import os
+    css_path = os.path.join(os.path.dirname(__file__), os.pardir, "src", "static", "css", "style.css")
+    with open(css_path, encoding="utf-8") as f:
+        css = f.read()
+    assert ".dependency-list" in css and ".link-button" in css
