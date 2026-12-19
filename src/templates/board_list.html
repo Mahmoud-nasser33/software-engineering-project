@@ -22,7 +22,7 @@
   {% if active %}
     <div class="board-grid">
       {% for board in active %}
-        <a class="card board-card" href="{{ url_for('boards.show_board', board_id=board.board_id) }}">
+        <a class="card board-card" href="{{ url_for('stages.show_board', board_id=board.board_id) }}">
           <span class="pill pill-role">{{ board.role | capitalize }}</span>
           <h2>{{ board.name }}</h2>
           <p class="muted">{{ board.description or "No description" }}</p>
@@ -36,7 +36,7 @@
     <h2 class="archived-title">Archived</h2>
     <div class="board-grid">
       {% for board in archived %}
-        <a class="card board-card is-archived" href="{{ url_for('boards.show_board', board_id=board.board_id) }}">
+        <a class="card board-card is-archived" href="{{ url_for('stages.show_board', board_id=board.board_id) }}">
           <span class="pill pill-muted">Archived · read-only</span>
           <h2>{{ board.name }}</h2>
           <p class="muted">{{ board.description or "No description" }}</p>

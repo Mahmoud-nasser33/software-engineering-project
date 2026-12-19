@@ -9,7 +9,7 @@
   {# FR-18 search, filter and sort (Member C). A GET form, so the filters live in the URL:
      a dashboard counter (FR-20) can link straight to a filtered board. #}
   {% if columns %}
-    <form class="card filter-bar" method="get" action="{{ url_for('boards.show_board', board_id=board.board_id) }}"
+    <form class="card filter-bar" method="get" action="{{ url_for('stages.show_board', board_id=board.board_id) }}"
           role="search" aria-label="Search and filter tasks">
       <div class="filter-search">
         <label for="filter-q">Search</label>
@@ -74,7 +74,7 @@
       <div class="filter-actions">
         <button class="btn btn-primary" type="submit">Apply</button>
         {% if search.is_changed %}
-          <a class="btn btn-secondary" href="{{ url_for('boards.show_board', board_id=board.board_id) }}">Clear filters</a>
+          <a class="btn btn-secondary" href="{{ url_for('stages.show_board', board_id=board.board_id) }}">Clear filters</a>
         {% endif %}
       </div>
     </form>
@@ -85,12 +85,12 @@
         <ul class="view-list">
           {% for view in saved_views %}
             <li>
-              <a class="btn btn-secondary" href="{{ url_for('boards.apply_saved_view', board_id=board.board_id, view_id=view.view_id) }}">{{ view.name }}</a>
-              <form method="post" action="{{ url_for('boards.rename_saved_view', board_id=board.board_id, view_id=view.view_id) }}">
+              <a class="btn btn-secondary" href="{{ url_for('stages.apply_saved_view', board_id=board.board_id, view_id=view.view_id) }}">{{ view.name }}</a>
+              <form method="post" action="{{ url_for('stages.rename_saved_view', board_id=board.board_id, view_id=view.view_id) }}">
                 <input type="text" name="name" value="{{ view.name }}" maxlength="40" required aria-label="View name">
                 <button class="btn" type="submit">Rename</button>
               </form>
-              <form method="post" action="{{ url_for('boards.delete_saved_view', board_id=board.board_id, view_id=view.view_id) }}"
+              <form method="post" action="{{ url_for('stages.delete_saved_view', board_id=board.board_id, view_id=view.view_id) }}"
                     onsubmit="return confirm('Delete this saved view?');">
                 <button class="btn btn-danger" type="submit">Delete</button>
               </form>
@@ -100,7 +100,7 @@
       {% else %}
         <p class="muted">No saved views yet. Set filters above, then save them here.</p>
       {% endif %}
-      <form method="post" action="{{ url_for('boards.save_view', board_id=board.board_id) }}" class="save-view-form">
+      <form method="post" action="{{ url_for('stages.save_view', board_id=board.board_id) }}" class="save-view-form">
         <input type="hidden" name="query_string" value="{{ search.query_args()|urlencode }}">
         <label for="view-name">Save the current filter as</label>
         <input id="view-name" type="text" name="name" maxlength="40" required placeholder="e.g. My urgent tasks">
@@ -120,7 +120,7 @@
       <h2>This board has no stages yet</h2>
       {% if membership.role == 'owner' %}
         <p class="muted">Add the first stage to start placing tasks.</p>
-        <a class="btn btn-primary" href="{{ url_for('boards.board_settings', board_id=board.board_id) }}">Add a stage</a>
+        <a class="btn btn-primary" href="{{ url_for('stages.board_settings', board_id=board.board_id) }}">Add a stage</a>
       {% else %}
         <p class="muted">The Board Owner has not added any stages.</p>
       {% endif %}

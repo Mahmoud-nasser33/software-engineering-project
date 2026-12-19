@@ -416,4 +416,4 @@ def _reply(status, message, board_id=None, extra=None, to_task=None):
         return redirect(url_for("tasks.show_task", task_id=to_task))
     if board_id is None:
         return redirect(url_for("dashboard.home"))
-    return redirect(url_for("boards.show_board", board_id=board_id))
+    return redirect(url_for("stages.show_board", board_id=board_id))

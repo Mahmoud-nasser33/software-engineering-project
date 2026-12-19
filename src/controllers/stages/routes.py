@@ -2,26 +2,23 @@
 
 Owner: Member C. FR-08 stages, FR-09 WIP limits, FR-13 Board View for moving tasks.
 
-The routes are attached to the boards blueprint (URLs under /boards/...), but
-live in their own file so they do not clash with Member B's board routes in
-boards.py.
+These routes have their own blueprint, "stages" (bonus 1A), with the same /boards/...
+URLs as before. Endpoint names start with "stages." (see controllers/stages/__init__.py).
 """
-from flask import abort, flash, redirect, render_template, request, session, url_for
+from flask import Blueprint, abort, flash, redirect, render_template, request, session, url_for
 
-from controllers.boards import boards_bp
 from db import transaction
 from models.activity_log import ActivityLog
 from models.board import Board
 from models.board_membership import BoardMembership
-
-
 from models.checklist_item import ChecklistItem
-
 from models.label import Label
 from models.stage import Stage
 from models.task import Task
 from models.task_search import DUE_CHOICES, SORTS, STATUS_CHOICES, TaskSearch
 from models.saved_view import SavedView
+
+stages_bp = Blueprint("stages", __name__, url_prefix="/boards")
 
 
 def _load_board(board_id, owner_only):
@@ -46,7 +43,7 @@ def _login_redirect():
 
 # ---------- Board View (FR-13, shows the FR-09 WIP counters) ----------
 
-@boards_bp.route("/<int:board_id>")
+@stages_bp.route("/<int:board_id>")
 def show_board(board_id):
     """Board View (FR-13) with search, filters and sort from the URL (FR-18).
 
@@ -87,7 +84,7 @@ def show_board(board_id):
 
 # ---------- Board Settings: stages and WIP limits (FR-08, FR-09) ----------
 
-@boards_bp.route("/<int:board_id>/settings")
+@stages_bp.route("/<int:board_id>/settings")
 def board_settings(board_id):
     if "user_id" not in session:
         return _login_redirect()
@@ -95,7 +92,7 @@ def board_settings(board_id):
     return _render_settings(board, membership)
 
 
-@boards_bp.route("/<int:board_id>/stages", methods=["POST"])
+@stages_bp.route("/<int:board_id>/stages", methods=["POST"])
 def add_stage(board_id):
     if "user_id" not in session:
         return _login_redirect()
@@ -110,10 +107,10 @@ def add_stage(board_id):
     except ValueError as error:
         return _render_settings(board, membership, error_for="new", error=str(error)), 400
     flash(f'Stage "{stage.name}" added.', "success")
-    return redirect(url_for("boards.board_settings", board_id=board_id))
+    return redirect(url_for("stages.board_settings", board_id=board_id))
 
 
-@boards_bp.route("/<int:board_id>/stages/<int:stage_id>", methods=["POST"])
+@stages_bp.route("/<int:board_id>/stages/<int:stage_id>", methods=["POST"])
 def update_stage(board_id, stage_id):
     """renameStage() and setWipLimit() from one row of the stages table."""
     if "user_id" not in session:
@@ -145,10 +142,10 @@ def update_stage(board_id, stage_id):
               "The tasks stay, but no task can enter until it is below the limit.", "info")
     else:
         flash(f'Stage "{stage.name}" saved.', "success")
-    return redirect(url_for("boards.board_settings", board_id=board_id))
+    return redirect(url_for("stages.board_settings", board_id=board_id))
 
 
-@boards_bp.route("/<int:board_id>/stages/<int:stage_id>/move", methods=["POST"])
+@stages_bp.route("/<int:board_id>/stages/<int:stage_id>/move", methods=["POST"])
 def reorder_stage(board_id, stage_id):
     """reorderStage(): moves a stage one place left (up) or right (down)."""
     if "user_id" not in session:
@@ -167,10 +164,10 @@ def reorder_stage(board_id, stage_id):
             Stage.reorder(board_id, order)
             ActivityLog.record(board_id, session["user_id"], "stage_reordered",
                                f'Moved stage "{stage.name}" {"left" if step < 0 else "right"}')
-    return redirect(url_for("boards.board_settings", board_id=board_id))
+    return redirect(url_for("stages.board_settings", board_id=board_id))
 
 
-@boards_bp.route("/<int:board_id>/stages/<int:stage_id>/delete", methods=["POST"])
+@stages_bp.route("/<int:board_id>/stages/<int:stage_id>/delete", methods=["POST"])
 def delete_stage(board_id, stage_id):
     if "user_id" not in session:
         return _login_redirect()
@@ -185,7 +182,7 @@ def delete_stage(board_id, stage_id):
     except ValueError as error:
         return _render_settings(board, membership, error_for=stage_id, error=str(error)), 400
     flash(f'Stage "{stage.name}" deleted.', "success")
-    return redirect(url_for("boards.board_settings", board_id=board_id))
+    return redirect(url_for("stages.board_settings", board_id=board_id))
 
 
 # ---------- helpers ----------
@@ -209,7 +206,7 @@ def _parse_wip_limit(text):
 
 def _read_only(board_id):
     flash("This board is archived and read-only.", "error")
-    return redirect(url_for("boards.board_settings", board_id=board_id))
+    return redirect(url_for("stages.board_settings", board_id=board_id))
 
 
 def _render_settings(board, membership, error_for=None, error=None):

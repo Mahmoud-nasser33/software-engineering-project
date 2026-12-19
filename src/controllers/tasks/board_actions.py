@@ -165,7 +165,7 @@ def _reply(status, message, board_id=None, extra=None):
         flash(message, "success" if status == 200 else "error")
     if board_id is None:
         return redirect(url_for("dashboard.home"))
-    return redirect(url_for("boards.show_board", board_id=board_id, **_return_filters()))
+    return redirect(url_for("stages.show_board", board_id=board_id, **_return_filters()))
 
 
 def _return_filters():

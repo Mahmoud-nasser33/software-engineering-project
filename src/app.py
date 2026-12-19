@@ -17,10 +17,8 @@ from controllers.admin import admin_bp
 from controllers.auth import auth_bp
 from controllers.boards import boards_bp
 from controllers.dashboard import dashboard_bp
+from controllers.stages import stages_bp
 from controllers.tasks import tasks_bp
-from controllers import stages  # noqa: F401  attaches the stage and Board View routes to boards_bp
-from controllers import label_settings  # noqa: F401  attaches the label routes of Board Settings to boards_bp
-from controllers import saved_views  # noqa: F401
 
 
 # NOTE FOR MEMBERS A AND C (Member B, FR-06 and NFR-04 added to this file):
@@ -65,6 +63,7 @@ def create_app(config_name=None, overrides=None):
     app.register_blueprint(auth_bp)
     app.register_blueprint(dashboard_bp)
     app.register_blueprint(boards_bp)
+    app.register_blueprint(stages_bp)
     app.register_blueprint(tasks_bp)
     app.register_blueprint(admin_bp)
 

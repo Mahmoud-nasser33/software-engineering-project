@@ -1,11 +1,11 @@
 """Label management in Board Settings (FR-17, UC-13).
 
-Owner: Member D. The routes are attached to the boards blueprint, like stages.py.
+Owner: Member D. The routes belong to the stages blueprint, next to Board Settings (bonus 1A).
 Only the Board Owner may manage a board's labels (the settings page is owner-only).
 """
 from flask import abort, flash, redirect, request, session, url_for
 
-from controllers.boards import boards_bp
+from controllers.stages.routes import stages_bp
 from db import transaction
 from decorators import board_role
 from models.activity_log import ActivityLog
@@ -32,10 +32,10 @@ def _label_on_board(label_id, board_id):
 
 
 def _back(board_id):
-    return redirect(url_for("boards.board_settings", board_id=board_id) + "#labels")
+    return redirect(url_for("stages.board_settings", board_id=board_id) + "#labels")
 
 
-@boards_bp.route("/<int:board_id>/labels", methods=["POST"])
+@stages_bp.route("/<int:board_id>/labels", methods=["POST"])
 @board_role("owner")
 def create_board_label(board_id):
     """Create a label. A name that already exists (any letter case) reuses the old label."""
@@ -59,7 +59,7 @@ def create_board_label(board_id):
     return _back(board_id)
 
 
-@boards_bp.route("/<int:board_id>/labels/<int:label_id>/update", methods=["POST"])
+@stages_bp.route("/<int:board_id>/labels/<int:label_id>/update", methods=["POST"])
 @board_role("owner")
 def update_board_label(board_id, label_id):
     """Rename and/or recolour a label."""
@@ -82,7 +82,7 @@ def update_board_label(board_id, label_id):
     return _back(board_id)
 
 
-@boards_bp.route("/<int:board_id>/labels/<int:label_id>/delete", methods=["POST"])
+@stages_bp.route("/<int:board_id>/labels/<int:label_id>/delete", methods=["POST"])
 @board_role("owner")
 def delete_board_label(board_id, label_id):
     """Delete a label. It also leaves every task that carried it; the tasks stay."""
