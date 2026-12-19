@@ -1,4 +1,3 @@
-
 {% extends "base.html" %}
 {% block title %}Dashboard · Team Kanban{% endblock %}
 
@@ -82,9 +81,15 @@
         {% if invitations %}
           <ul class="dash-list">
             {% for invitation in invitations %}
-              <li>{{ invitation.board_name }}</li>
+              <li>
+                <strong>{{ invitation.board_name }}</strong>
+                <span class="muted">
+                  as {{ invitation.role }}, invited by {{ invitation.inviter_name }}
+                </span>
+              </li>
             {% endfor %}
           </ul>
+          <a href="{{ url_for('boards.my_invitations') }}">View all invitations</a>
         {% else %}
           <p class="muted">No pending invitations.</p>
         {% endif %}
