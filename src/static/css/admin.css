@@ -1,0 +1,16 @@
+/* FR-21: admin user management (jana). Status always has a word, not only a colour. */
+.admin-filters { display: grid; gap: 12px; grid-template-columns: minmax(0, 2fr) 1fr 1fr auto; align-items: end; margin-bottom: 16px; }
+.admin-table-wrap { overflow-x: auto; }
+.admin-table { width: 100%; border-collapse: collapse; }
+.admin-table th { text-align: left; font-size: 12px; color: var(--muted); padding: 8px 10px; border-bottom: 1px solid var(--line); }
+.admin-table td { padding: 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.admin-table tr.is-deactivated td { color: var(--faint); }
+.inline-form { display: flex; gap: 6px; align-items: center; margin: 0; }
+.inline-form select { width: auto; }
+.confirm summary { list-style: none; cursor: pointer; }
+.confirm summary::-webkit-details-marker { display: none; }
+.confirm form { margin-top: 8px; max-width: 220px; }
+
+@media (max-width: 640px) {
+  .admin-filters { grid-template-columns: minmax(0, 1fr); }
+}

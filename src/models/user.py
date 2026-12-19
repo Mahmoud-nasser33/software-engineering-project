@@ -12,6 +12,7 @@ from models.base import Model
 
 EMAIL_PATTERN = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 MIN_PASSWORD_LENGTH = 8
+ROLES = ("user", "admin")
 
 
 class User(Model):
@@ -56,6 +57,70 @@ class User(Model):
             "SELECT * FROM users WHERE email = ?", ((email or "").strip(),)
         ).fetchone()
         return cls.from_row(row)
+
+    # ---------- FR-21: admin account management ----------
+
+    @classmethod
+    def search(cls, text="", status="", role=""):
+        """Returns: list of accounts, A to Z by name (FR-21)."""
+        sql = "SELECT * FROM users WHERE 1 = 1"
+        params = []
+        text = (text or "").strip()
+        if text:
+            sql += " AND (name LIKE ? OR email LIKE ?)"
+            params += ["%" + text + "%", "%" + text + "%"]
+        if status == "active":
+            sql += " AND is_active = 1"
+        elif status == "deactivated":
+            sql += " AND is_active = 0"
+        if role in ROLES:
+            sql += " AND system_role = ?"
+            params.append(role)
+        sql += " ORDER BY name COLLATE NOCASE"
+        rows = get_db().execute(sql, params).fetchall()
+        return [cls.from_row(row) for row in rows]
+
+    @classmethod
+    def activeAdminCount(cls):
+        """Returns: how many active accounts have the Admin role."""
+        return get_db().execute(
+            "SELECT COUNT(*) FROM users WHERE system_role = 'admin' AND is_active = 1"
+        ).fetchone()[0]
+
+    def _is_last_active_admin(self):
+        return (self.system_role == "admin" and bool(self.is_active)
+                and self.activeAdminCount() <= 1)
+
+    def setActive(self, flag):
+        """Deactivate (False) or reactivate (True) this account.
+
+        Returns: None; raises ValueError if this is the last active Admin.
+        """
+        if not flag and self._is_last_active_admin():
+            raise ValueError("At least one active Admin must remain.")
+        db = get_db()
+        db.execute("UPDATE users SET is_active = ? WHERE user_id = ?",
+                   (1 if flag else 0, self.user_id))
+        db.commit()
+        self.is_active = 1 if flag else 0
+
+    def setRole(self, role):
+        """Change the system role to "user" or "admin".
+
+        Returns: None; raises ValueError for another value, or if this is the
+        last active Admin and would stop being one.
+        """
+        if role not in ROLES:
+            raise ValueError("Role must be user or admin.")
+        if role != "admin" and self._is_last_active_admin():
+            raise ValueError("At least one active Admin must remain.")
+        db = get_db()
+        db.execute("UPDATE users SET system_role = ? WHERE user_id = ?",
+                   (role, self.user_id))
+        db.commit()
+        self.system_role = role
+
+    # ---------- FR-01 / FR-02 / FR-03: passwords and profile ----------
 
     def checkPassword(self, password):
         """Returns: bool."""
@@ -105,7 +170,3 @@ class User(Model):
             self.avatar = avatar
         db.commit()
         self.name = name
-
-    def setActive(self, flag):
-        """Returns: None (FR-21)."""
-        raise NotImplementedError("User.setActive")

@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{% block title %}Dashboard · Team Kanban{% endblock %}
+
+{% block head %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">
+{% endblock %}
+
+{% block content %}
+  <div class="list-head">
+    <h1>Hello, {{ session.get('user_name') }}</h1>
+    <a class="btn btn-primary" href="{{ url_for('boards.new_board') }}">+ New board</a>
+  </div>
+
+  <div class="counter-grid">
+
+    <a class="card counter"
+       href="{{ url_for('boards.show_board', board_id=stats.assigned.board_id, assignee='me') if stats.assigned.board_id else '#' }}">
+      <span class="counter-number">{{ counters.assigned }}</span>
+      <span class="counter-label">Assigned to me</span>
+    </a>
+
+    <a class="card counter is-red"
+       href="{{ url_for('boards.show_board', board_id=stats.overdue.board_id, assignee='me', due='overdue') if stats.overdue.board_id else '#' }}">
+      <span class="counter-number">{{ counters.overdue }}</span>
+      <span class="counter-label">Overdue</span>
+    </a>
+
+    <a class="card counter is-amber"
+       href="{{ url_for('boards.show_board', board_id=stats.due_soon.board_id, assignee='me', due='week') if stats.due_soon.board_id else '#' }}">
+      <span class="counter-number">{{ counters.due_soon }}</span>
+      <span class="counter-label">Due in 7 days</span>
+    </a>
+
+    <a class="card counter is-red"
+       href="{{ url_for('boards.show_board', board_id=stats.blocked.board_id, assignee='me', status='blocked') if stats.blocked.board_id else '#' }}">
+      <span class="counter-number">{{ counters.blocked }}</span>
+      <span class="counter-label">Blocked</span>
+    </a>
+
+    <a class="card counter"
+       href="{{ url_for('boards.show_board', board_id=stats.stale.board_id, assignee='me', status='stale') if stats.stale.board_id else '#' }}">
+      <span class="counter-number">{{ counters.stale }}</span>
+      <span class="counter-label">Stale</span>
+    </a>
+
+  </div>
+
+  <div class="dash-grid">
+    <div>
+      <h2>My boards</h2>
+
+      {% if boards %}
+        <div class="board-grid">
+          {% for board in boards %}
+            <a class="card board-card"
+               href="{{ url_for('boards.show_board', board_id=board.board_id) }}">
+              <span class="pill pill-role">{{ board.role | capitalize }}</span>
+              <h2>{{ board.name }}</h2>
+              <p class="muted">{{ board.description or "No description" }}</p>
+              <p class="board-card-meta">
+                {{ board.task_count }} task{{ "" if board.task_count == 1 else "s" }}
+              </p>
+            </a>
+          {% endfor %}
+        </div>
+      {% else %}
+        <section class="card empty-board">
+          <h2>You have no boards yet</h2>
+          <p class="muted">
+            Create your first board from a template to start organising your team's work.
+          </p>
+          <a class="btn btn-primary" href="{{ url_for('boards.new_board') }}">New board</a>
+        </section>
+      {% endif %}
+    </div>
+
+    <aside class="dash-side">
+      <section class="card">
+        <h2>Pending invitations</h2>
+
+        {% if invitations %}
+          <ul class="dash-list">
+            {% for invitation in invitations %}
+              <li>
+                <strong>{{ invitation.board_name }}</strong>
+                <span class="muted">
+                  as {{ invitation.role }}, invited by {{ invitation.inviter_name }}
+                </span>
+              </li>
+            {% endfor %}
+          </ul>
+          <a href="{{ url_for('boards.my_invitations') }}">View all invitations</a>
+        {% else %}
+          <p class="muted">No pending invitations.</p>
+        {% endif %}
+      </section>
+
+      <section class="card">
+        <h2>Recent mentions</h2>
+
+        {% if mentions %}
+          <ul class="dash-list">
+            {% for mention in mentions %}
+              <li>{{ mention.text }}</li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <p class="muted">Nobody has mentioned you yet.</p>
+        {% endif %}
+      </section>
+    </aside>
+  </div>
+{% endblock %}

@@ -1,0 +1,15 @@
+/* FR-20: dashboard (jana). Colour is never the only signal: every counter has a label. */
+.counter-grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); margin-bottom: 20px; }
+.counter { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 14px; }
+.counter-number { font-size: 28px; font-weight: 600; color: var(--ink); }
+.counter-label { font-size: 12px; color: var(--muted); }
+.counter.is-red .counter-number { color: var(--red); }
+.counter.is-amber .counter-number { color: var(--amber); }
+
+.dash-grid { display: grid; gap: 20px; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); align-items: start; }
+.dash-side { display: flex; flex-direction: column; gap: 16px; }
+.dash-list { margin: 0; padding-left: 18px; }
+
+@media (max-width: 640px) {
+  .dash-grid { grid-template-columns: minmax(0, 1fr); }
+}
