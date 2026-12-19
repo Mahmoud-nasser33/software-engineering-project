@@ -4,7 +4,7 @@ Owner: jana
 """
 import re
 
-from db import get_db
+from db import get_db, transaction
 from models.user import User
 
 EMAIL = "jana@example.com"
@@ -14,7 +14,7 @@ NEUTRAL = b"If this email belongs to an account"
 
 
 def _create_user(app):
-    with app.app_context():
+    with app.app_context(), transaction():
         User.register("Jana", EMAIL, OLD_PASSWORD)
 
 
