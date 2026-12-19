@@ -14,6 +14,7 @@ from models.board import Board
 from models.board_membership import BoardMembership
 from models.board_template import BoardTemplate
 from models.invitation import INVITABLE_ROLES, Invitation
+from models.notification import Notification
 from models.user import User
 
 boards_bp = Blueprint("boards", __name__, url_prefix="/boards")
@@ -255,6 +256,7 @@ def invite_member(board_id):
                 board_id, session["user_id"], request.form.get("email"), request.form.get("role"))
             ActivityLog.record(board_id, session["user_id"], "member_invited",
                                f"Invited {request.form.get('email', '').strip()} as {_role_label(invitation.role)}")
+            Notification.invited(invitation, board.name)   # FR-22
     except ValueError as error:
         flash(str(error), "error")
     else:

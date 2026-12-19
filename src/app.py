@@ -17,6 +17,7 @@ from controllers.admin import admin_bp
 from controllers.auth import auth_bp
 from controllers.boards import boards_bp
 from controllers.dashboard import dashboard_bp
+from controllers.notifications import notifications_bp
 from controllers.stages import stages_bp
 from controllers.tasks import tasks_bp
 
@@ -66,6 +67,7 @@ def create_app(config_name=None, overrides=None):
     app.register_blueprint(stages_bp)
     app.register_blueprint(tasks_bp)
     app.register_blueprint(admin_bp)
+    app.register_blueprint(notifications_bp)
 
     @app.before_request
     def keep_session_alive():
@@ -82,6 +84,18 @@ def create_app(config_name=None, overrides=None):
             return {"pending_invitation_count": len(Invitation.pendingFor(session["user_id"]))}
         except Exception:  # the header must never break a page
             app.logger.exception("Could not count pending invitations")
+            return {}
+
+    @app.context_processor
+    def notification_badge():
+        """FR-22: the number of unread notifications on the Notifications link."""
+        if "user_id" not in session:
+            return {}
+        from models.notification import Notification
+        try:
+            return {"unread_notification_count": Notification.unreadCount(session["user_id"])}
+        except Exception:  # the header must never break a page
+            app.logger.exception("Could not count unread notifications")
             return {}
 
     @app.errorhandler(403)
