@@ -17,8 +17,6 @@ from models.stage import Stage
 from models.task import Task
 from models.task_dependency import TaskDependency
 
-# TODO (D, Phase 5): checklist, comments and mentions, labels           -> FR-15, FR-16, FR-17
-
 
 class EditConflict(Exception):
     """Someone else saved the task after this person opened it (FR-11)."""
