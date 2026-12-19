@@ -21,6 +21,7 @@ from models.label import Label
 from models.stage import Stage
 from models.task import Task
 from models.task_search import DUE_CHOICES, SORTS, STATUS_CHOICES, TaskSearch
+from models.saved_view import SavedView
 
 
 def _load_board(board_id, owner_only):
@@ -78,6 +79,7 @@ def show_board(board_id):
         can_edit=membership.canEdit() and not board.is_archived,
         search=search, shown=shown, total=total,
         progress=progress, card_labels=card_labels,
+        saved_views=SavedView.forUser(session["user_id"], board_id),
         assignees=TaskSearch.assigneeChoices(board_id), labels=TaskSearch.labelChoices(board_id),
         priorities=Task.PRIORITIES, due_choices=DUE_CHOICES, status_choices=STATUS_CHOICES, sorts=SORTS,
     )
