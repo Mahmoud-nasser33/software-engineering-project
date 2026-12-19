@@ -95,6 +95,70 @@ class Board(Model):
         """
         get_db().execute("DELETE FROM boards WHERE board_id = ?", (self.board_id,))
 
+    # ---------- FR-23: duplicate a board (bonus 2) ----------
+
+    def duplicate(self, new_owner, include_tasks=False):
+        """Returns: the new Board. `new_owner` is a User or a user id and becomes its Owner.
+
+        Copies the stages (with WIP limits), the labels and the stale threshold; with
+        include_tasks=True also the tasks with their checklists and labels. Assignees,
+        comments, the activity log and members are NOT copied (the other members are not on
+        the copy). The copy is never archived. Does not commit: call it inside
+        db.transaction() so a failure halfway saves nothing (NFR-04).
+
+        NOTE FOR MEMBERS C AND D: this copies rows of stages, labels, tasks, checklist_items and
+        task_labels by column name. If you add a column to one of those tables, add it to the
+        INSERT ... SELECT below, otherwise the copy loses it.
+        """
+        owner_id = getattr(new_owner, "user_id", new_owner)
+        conn = get_db()
+        name = f"Copy of {self.name}"[:MAX_NAME_LENGTH].strip()
+        new_id = conn.execute(
+            "INSERT INTO boards (name, description, template_id, stale_after_days) VALUES (?, ?, ?, ?)",
+            (name, self.description, self.template_id, self.stale_after_days),
+        ).lastrowid
+        BoardMembership.add(new_id, owner_id, "owner")
+
+        stage_map = {}
+        old_stages = conn.execute("SELECT * FROM stages WHERE board_id = ? ORDER BY position", (self.board_id,))
+        for old in old_stages.fetchall():
+            stage_map[old["stage_id"]] = conn.execute(
+                "INSERT INTO stages (board_id, name, position, wip_limit) VALUES (?, ?, ?, ?)",
+                (new_id, old["name"], old["position"], old["wip_limit"]),
+            ).lastrowid
+        label_map = {}
+        for old in conn.execute("SELECT * FROM labels WHERE board_id = ?", (self.board_id,)).fetchall():
+            label_map[old["label_id"]] = conn.execute(
+                "INSERT INTO labels (board_id, name, colour) VALUES (?, ?, ?)",
+                (new_id, old["name"], old["colour"]),
+            ).lastrowid
+
+        if include_tasks:
+            for old in conn.execute(
+                "SELECT t.* FROM tasks t JOIN stages s ON s.stage_id = t.stage_id "
+                "WHERE s.board_id = ? ORDER BY s.position, t.position", (self.board_id,),
+            ).fetchall():
+                task_id = conn.execute(
+                    "INSERT INTO tasks (stage_id, created_by, title, description, priority, due_date, "
+                    "position, is_blocked, blocked_reason) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                    (stage_map[old["stage_id"]], owner_id, old["title"], old["description"], old["priority"],
+                     old["due_date"], old["position"], old["is_blocked"], old["blocked_reason"]),
+                ).lastrowid
+                for item in conn.execute(
+                    "SELECT text, is_done, position FROM checklist_items WHERE task_id = ? ORDER BY position",
+                    (old["task_id"],),
+                ).fetchall():
+                    conn.execute(
+                        "INSERT INTO checklist_items (task_id, text, is_done, position) VALUES (?, ?, ?, ?)",
+                        (task_id, item["text"], item["is_done"], item["position"]),
+                    )
+                for link in conn.execute(
+                    "SELECT label_id FROM task_labels WHERE task_id = ?", (old["task_id"],)
+                ).fetchall():
+                    conn.execute("INSERT INTO task_labels (task_id, label_id) VALUES (?, ?)",
+                                 (task_id, label_map[link["label_id"]]))
+        return self.get(new_id)
+
     # ---------- helpers used by other members' code ----------
 
     def completionStage(self):
