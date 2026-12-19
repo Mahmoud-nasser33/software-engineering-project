@@ -9,6 +9,9 @@ from db import transaction
 from models.activity_log import ActivityLog
 from models.board import Board
 from models.board_membership import BoardMembership
+from models.checklist_item import ChecklistItem
+from models.comment import Comment
+from models.label import Label
 from models.stage import Stage
 from models.task import Task
 from models.task_dependency import TaskDependency
@@ -52,19 +55,30 @@ def _guard(task_id, need="edit"):
     return context, None
 
 
+def _log(ctx, action_type, details):
+    ActivityLog.record(ctx["board_id"], ctx["user_id"], action_type, details, ctx["task"].task_id)
+
+
 @tasks_bp.route("/<int:task_id>", methods=["GET"])
 def show_task(task_id):
-    """The task panel: details, assignee, due date, Blocked state and delete (FR-11, FR-12, FR-14)."""
+    """The task panel: details, assignee, due date, Blocked, checklist, labels, comments and delete."""
     ctx, error = _guard(task_id, "view")
     if error:
         return error
-    task, membership = ctx["task"], ctx["membership"]
+    task, membership, board_id = ctx["task"], ctx["membership"], ctx["board_id"]
+
+    task_labels = Label.forTasks([task_id]).get(task_id, [])
+    attached = {label["label_id"] for label in task_labels}
     return render_template(
         "task_details.html",
         task=task, board=ctx["board"], membership=membership, stage=Stage.get(task.stage_id),
         members=task.assignableUsers(), assignee=task.assignee(),
         can_edit=membership.canEdit(), is_owner=membership.isOwner(),
         overdue=task.isOverdue(), due_soon=task.isDueSoon(),
+        checklist=ChecklistItem.forTask(task_id), progress=ChecklistItem.progress(task_id),
+        task_labels=task_labels,
+        available_labels=[lb for lb in Label.forBoard(board_id) if lb.label_id not in attached],
+        comments=Comment.forTask(task_id), current_user_id=ctx["user_id"],
         dependencies=TaskDependency.panelFor(task),  # FR-25 (Member C)
     )
 
@@ -194,6 +208,200 @@ def assign_task(task_id):
 
     message = "Task unassigned." if assignee_id is None else f"Assigned to {task.assignee().name}."
     return _reply(200, message, board_id, extra={"changed": True, "assignee_id": assignee_id}, to_task=back)
+
+
+# ---------------------------------------------------------------------------
+# FR-15 Checklists
+# ---------------------------------------------------------------------------
+def _item_of(task_id, item_id):
+    item = ChecklistItem.get(item_id)
+    return item if item is not None and item.task_id == task_id else None
+
+
+@tasks_bp.route("/<int:task_id>/checklist", methods=["POST"])
+def add_checklist_item(task_id):
+    """FR-15 add an item. An empty item is ignored (no error, nothing saved)."""
+    ctx, error = _guard(task_id, "edit")
+    if error:
+        return error
+    task, board_id = ctx["task"], ctx["board_id"]
+    try:
+        with transaction(immediate=True):
+            item = ChecklistItem.add(task_id, _form().get("text"))
+            if item is not None:
+                task.touch()
+                _log(ctx, "checklist_added", f'Added checklist item "{item.text}" to "{task.title}"')
+    except ValueError as rejected:
+        return _reply(400, str(rejected), board_id, to_task=task_id)
+    if item is None:
+        return _reply(200, None, board_id, extra={"changed": False}, to_task=task_id)
+    return _reply(200, "Checklist item added.", board_id, extra={"changed": True, "item_id": item.item_id},
+                  to_task=task_id)
+
+
+@tasks_bp.route("/<int:task_id>/checklist/<int:item_id>/toggle", methods=["POST"])
+def toggle_checklist_item(task_id, item_id):
+    """FR-15 tick or untick. The task is never moved, even when every item is done."""
+    ctx, error = _guard(task_id, "edit")
+    if error:
+        return error
+    item = _item_of(task_id, item_id)
+    if item is None:
+        return _reply(404, "This checklist item no longer exists.", ctx["board_id"], to_task=task_id)
+    with transaction(immediate=True):
+        item.toggle()
+        ctx["task"].touch()
+        state = "Ticked" if item.is_done else "Unticked"
+        _log(ctx, "checklist_toggled", f'{state} "{item.text}" on "{ctx["task"].title}"')
+    done, total = ChecklistItem.progress(task_id)
+    return _reply(200, None, ctx["board_id"], extra={"is_done": bool(item.is_done), "done": done, "total": total},
+                  to_task=task_id)
+
+
+@tasks_bp.route("/<int:task_id>/checklist/<int:item_id>/edit", methods=["POST"])
+def edit_checklist_item(task_id, item_id):
+    """FR-15 / UC-12 change the text of an item. Empty text is ignored and the old text is kept."""
+    ctx, error = _guard(task_id, "edit")
+    if error:
+        return error
+    item = _item_of(task_id, item_id)
+    if item is None:
+        return _reply(404, "This checklist item no longer exists.", ctx["board_id"], to_task=task_id)
+    try:
+        with transaction(immediate=True):
+            if item.edit(_form().get("text")):
+                ctx["task"].touch()
+                _log(ctx, "checklist_edited", f'Edited a checklist item on "{ctx["task"].title}"')
+    except ValueError as rejected:
+        return _reply(400, str(rejected), ctx["board_id"], to_task=task_id)
+    return _reply(200, None, ctx["board_id"], to_task=task_id)
+
+
+@tasks_bp.route("/<int:task_id>/checklist/<int:item_id>/delete", methods=["POST"])
+def delete_checklist_item(task_id, item_id):
+    """FR-15 delete an item; it leaves the done/total count."""
+    ctx, error = _guard(task_id, "edit")
+    if error:
+        return error
+    item = _item_of(task_id, item_id)
+    if item is None:
+        return _reply(404, "This checklist item no longer exists.", ctx["board_id"], to_task=task_id)
+    with transaction(immediate=True):
+        item.delete()
+        ctx["task"].touch()
+        _log(ctx, "checklist_removed", f'Removed checklist item "{item.text}" from "{ctx["task"].title}"')
+    return _reply(200, "Checklist item deleted.", ctx["board_id"], to_task=task_id)
+
+
+# ---------------------------------------------------------------------------
+# FR-16 Comments and @mentions
+# ---------------------------------------------------------------------------
+def _comment_of(task_id, comment_id):
+    comment = Comment.get(comment_id)
+    return comment if comment is not None and comment.task_id == task_id else None
+
+
+@tasks_bp.route("/<int:task_id>/mentionable", methods=["GET"])
+def mentionable_members(task_id):
+    """JSON list of the board's members for the '@' dropdown (static/js/mentions.js)."""
+    ctx, error = _guard(task_id, "view")
+    if error:
+        return error
+    return jsonify({"members": Comment.mentionable(ctx["board_id"])})
+
+
+@tasks_bp.route("/<int:task_id>/comments", methods=["POST"])
+def add_comment(task_id):
+    """FR-16 add a comment (Owner or Team Member). Mentions of members are saved with it."""
+    ctx, error = _guard(task_id, "edit")
+    if error:
+        return error
+    try:
+        with transaction(immediate=True):
+            comment = Comment.add(task_id, ctx["user_id"], _form().get("content"))
+            _log(ctx, "comment_added", f'Commented on "{ctx["task"].title}"')
+    except ValueError as rejected:
+        return _reply(400, str(rejected), ctx["board_id"], to_task=task_id)
+    return _reply(200, "Comment added.", ctx["board_id"], extra={"comment_id": comment.comment_id},
+                  to_task=task_id)
+
+
+@tasks_bp.route("/<int:task_id>/comments/<int:comment_id>/edit", methods=["POST"])
+def edit_comment(task_id, comment_id):
+    """FR-16 edit a comment. Only its author may (the server refuses everybody else)."""
+    ctx, error = _guard(task_id, "edit")
+    if error:
+        return error
+    comment = _comment_of(task_id, comment_id)
+    if comment is None:
+        return _reply(404, "This comment no longer exists.", ctx["board_id"], to_task=task_id)
+    try:
+        with transaction(immediate=True):
+            comment.edit(_form().get("content"), ctx["user_id"])
+            _log(ctx, "comment_edited", f'Edited a comment on "{ctx["task"].title}"')
+    except PermissionError as refused:
+        return _reply(403, str(refused), ctx["board_id"], to_task=task_id)
+    except ValueError as rejected:
+        return _reply(400, str(rejected), ctx["board_id"], to_task=task_id)
+    return _reply(200, "Comment updated.", ctx["board_id"], to_task=task_id)
+
+
+@tasks_bp.route("/<int:task_id>/comments/<int:comment_id>/delete", methods=["POST"])
+def delete_comment(task_id, comment_id):
+    """FR-16 delete a comment. Only its author may."""
+    ctx, error = _guard(task_id, "edit")
+    if error:
+        return error
+    comment = _comment_of(task_id, comment_id)
+    if comment is None:
+        return _reply(404, "This comment no longer exists.", ctx["board_id"], to_task=task_id)
+    try:
+        with transaction(immediate=True):
+            comment.delete(ctx["user_id"])
+            _log(ctx, "comment_deleted", f'Deleted a comment on "{ctx["task"].title}"')
+    except PermissionError as refused:
+        return _reply(403, str(refused), ctx["board_id"], to_task=task_id)
+    return _reply(200, "Comment deleted.", ctx["board_id"], to_task=task_id)
+
+
+# ---------------------------------------------------------------------------
+# FR-17 Labels on a task
+# ---------------------------------------------------------------------------
+@tasks_bp.route("/<int:task_id>/labels", methods=["POST"])
+def add_task_label(task_id):
+    """FR-17 / UC-13 put a label on the task: pick an existing one (label_id) or give name + colour."""
+    ctx, error = _guard(task_id, "edit")
+    if error:
+        return error
+    data, board_id = _form(), ctx["board_id"]
+    try:
+        with transaction(immediate=True):
+            if data.get("label_id"):
+                label = Label.get(int(data["label_id"]))
+                if label is None or label.board_id != board_id:
+                    raise ValueError("This label does not exist on this board.")
+            else:
+                label = Label.create(board_id, data.get("name"), data.get("colour"))
+            if label.attach(task_id):
+                _log(ctx, "label_added", f'Added label "{label.name}" to "{ctx["task"].title}"')
+    except ValueError as rejected:
+        return _reply(400, str(rejected), board_id, to_task=task_id)
+    return _reply(200, None, board_id, extra={"label_id": label.label_id}, to_task=task_id)
+
+
+@tasks_bp.route("/<int:task_id>/labels/<int:label_id>/remove", methods=["POST"])
+def remove_task_label(task_id, label_id):
+    """FR-17 / UC-13 take a label off the task (the label itself stays on the board)."""
+    ctx, error = _guard(task_id, "edit")
+    if error:
+        return error
+    label = Label.get(label_id)
+    if label is None or label.board_id != ctx["board_id"]:
+        return _reply(404, "This label no longer exists.", ctx["board_id"], to_task=task_id)
+    with transaction(immediate=True):
+        if label.detach(task_id):
+            _log(ctx, "label_removed", f'Removed label "{label.name}" from "{ctx["task"].title}"')
+    return _reply(200, None, ctx["board_id"], to_task=task_id)
 
 
 def _reply(status, message, board_id=None, extra=None, to_task=None):

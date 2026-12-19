@@ -168,6 +168,28 @@ class Task(Model):
         """Returns: None (D, FR-11). The controller checks that the user is the Board Owner."""
         get_db().execute("DELETE FROM tasks WHERE task_id = ?", (self.task_id,))
 
+    def touch(self):
+        """Returns: None (D, FR-14). Resets the card's age after a comment, checklist or label change.
+
+        updated_at is NOT changed on purpose: it is the edit-conflict stamp of FR-11.
+        """
+        get_db().execute("UPDATE tasks SET last_activity_at = CURRENT_TIMESTAMP WHERE task_id = ?", (self.task_id,))
+        self._reload()
+
+    @classmethod
+    def unassignMember(cls, board_id, user_id):
+        """Returns: number of tasks unassigned (D, for B's FR-07 leave / remove member).
+
+        Does not commit: B calls it inside the same transaction that removes the membership.
+        """
+        cursor = get_db().execute(
+            "UPDATE tasks SET assignee_id = NULL, last_activity_at = CURRENT_TIMESTAMP, "
+            "updated_at = CURRENT_TIMESTAMP "
+            "WHERE assignee_id = ? AND stage_id IN (SELECT stage_id FROM stages WHERE board_id = ?)",
+            (user_id, board_id),
+        )
+        return cursor.rowcount
+
     def assignableUsers(self):
         """Returns: list of {user_id, name} for the assignee dropdown: the board's Owner and Team Members."""
         rows = get_db().execute(

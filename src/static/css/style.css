@@ -280,3 +280,17 @@ input:focus, select:focus, textarea:focus { outline: 3px solid #E0E7FF; border-c
 .invite-form { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; }
 .invite-form > div { min-width: 200px; flex: 1 1 200px; }
 .members-card h2, .settings-grid h3 { margin-top: 0; }
+.label-tags { display: flex; flex-wrap: wrap; gap: .4rem; margin-bottom: .5rem; }
+.label-tag { color: #fff; padding: .15rem .5rem; border-radius: 999px; font-size: .85rem;
+             text-shadow: 0 0 2px rgba(0, 0, 0, .5); display: inline-flex; align-items: center; gap: .25rem; }
+.tag-remove { background: none; border: 0; color: inherit; cursor: pointer; font-size: 1rem; line-height: 1; }
+.inline-form { display: inline; }
+.checklist { list-style: none; padding: 0; }
+.checklist li { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; margin-bottom: .3rem; }
+.checklist li.done input[type="text"] { text-decoration: line-through; opacity: .7; }
+.comment { border-top: 1px solid #ddd; padding: .5rem 0; }
+.mention { background: #e3f2fd; color: #0d47a1; border-radius: 3px; padding: 0 .15rem; font-weight: 600; }
+.mention-list { position: absolute; z-index: 20; list-style: none; margin: 0; padding: .25rem 0; background: #fff;
+                border: 1px solid #bbb; border-radius: 4px; max-height: 10rem; overflow-y: auto; }
+.mention-list li { padding: .3rem .75rem; cursor: pointer; }
+.mention-list li:hover, .mention-list li:focus { background: #e3f2fd; }
