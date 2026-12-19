@@ -8,6 +8,9 @@ FROM python:3.12-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
+    # create_app() with no name reads FLASK_CONFIG: the image always runs ProductionConfig
+    # (debug off, refuses to start without a real SECRET_KEY)
+    FLASK_CONFIG=production \
     # the SQLite file lives on a volume, so data survives a new container
     DATABASE_PATH=/data/kanban.db
 
