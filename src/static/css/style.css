@@ -225,6 +225,12 @@ input:focus, select:focus, textarea:focus { outline: 3px solid #E0E7FF; border-c
 .task-panel input, .task-panel textarea, .task-panel select { padding: 8px; border: 1px solid #cbd5e1; border-radius: 6px; font: inherit; }
 .task-panel .panel-section { border-top: 1px solid #e5e7eb; padding-top: 12px; }
 .task-panel .btn-danger { background: #dc2626; color: #fff; }
+/* FR-25 "Waits for" list (Member C) */
+.dependency-list { list-style: none; margin: 8px 0; padding: 0; display: grid; gap: 6px; }
+.dependency-list li { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.task-panel form.inline-form { display: inline; margin: 0; }
+.link-button { background: none; border: 0; padding: 0; color: var(--muted); font: inherit; font-size: 12px; cursor: pointer; text-decoration: underline; }
+.link-button:hover { color: var(--red); }
 /* ---------- FR-04, FR-05, FR-10, FR-19 (Member B) ---------- */
 .list-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
 .list-head h1 { margin: 0; }
