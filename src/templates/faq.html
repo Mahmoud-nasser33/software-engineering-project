@@ -10,50 +10,50 @@
     </div>
   </header>
   <section class="panel faq">
-    <div class="faq-item">
-      <h2>Why can't I move a task into a stage?</h2>
+    <details class="faq-item">
+      <summary>Why can't I move a task into a stage?</summary>
       <p>The stage is full. When a stage has a WIP (work in progress) limit, its counter shows for example
       <b>3/3</b> and turns red. Move a task out of that stage first, or ask the Board Owner to raise the limit
       in Board Settings.</p>
-    </div>
-    <div class="faq-item">
-      <h2>Why can't I move a task to Done?</h2>
+    </details>
+    <details class="faq-item">
+      <summary>Why can't I move a task to Done?</summary>
       <p>The task waits for another task that is not finished yet. Open the task to see its "Waits for" list.
       Finish those tasks first, or remove the link.</p>
-    </div>
-    <div class="faq-item">
-      <h2>Why does a card look faded with a "Stale" tag?</h2>
+    </details>
+    <details class="faq-item">
+      <summary>Why does a card look faded with a "Stale" tag?</summary>
       <p>Nobody has changed the task for longer than the board's stale threshold (7 days unless the owner set
       another number). Any change to the task, such as a comment or a move, makes it normal again.</p>
-    </div>
-    <div class="faq-item">
-      <h2>What does the red stripe on a card mean?</h2>
+    </details>
+    <details class="faq-item">
+      <summary>What does the red stripe on a card mean?</summary>
       <p>The task is marked <b>Blocked</b>. The stripe shows the reason. Clear the Blocked flag in the task
       details when the problem is solved.</p>
-    </div>
-    <div class="faq-item">
-      <h2>Why can't I drag cards?</h2>
+    </details>
+    <details class="faq-item">
+      <summary>Why can't I drag cards?</summary>
       <p>Either you are a Viewer on this board, or the board is sorted. While a sort other than "Board order"
       is chosen, dragging is turned off; you can still use the "Move to" menu.</p>
-    </div>
-    <div class="faq-item">
-      <h2>What can each role do?</h2>
+    </details>
+    <details class="faq-item">
+      <summary>What can each role do?</summary>
       <p>The <b>Owner</b> manages the board, its stages, labels and members. A <b>Member</b> creates, edits,
       moves and comments on tasks. A <b>Viewer</b> can only look.</p>
-    </div>
-    <div class="faq-item">
-      <h2>How do I join a board?</h2>
+    </details>
+    <details class="faq-item">
+      <summary>How do I join a board?</summary>
       <p>The Board Owner invites you by email. Open <b>Invitations</b> in the top bar to accept or decline.</p>
-    </div>
-    <div class="faq-item">
-      <h2>I forgot my password. What now?</h2>
+    </details>
+    <details class="faq-item">
+      <summary>I forgot my password. What now?</summary>
       <p>Use "Forgot password?" on the login page. The reset link is shown on screen and works once, for
       15 minutes.</p>
-    </div>
-    <div class="faq-item">
-      <h2>Why can't I delete a stage?</h2>
+    </details>
+    <details class="faq-item">
+      <summary>Why can't I delete a stage?</summary>
       <p>Only empty stages can be deleted, so no task is lost by accident. Move its tasks to another stage
       first.</p>
-    </div>
+    </details>
   </section>
 {% endblock %}
