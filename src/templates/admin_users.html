@@ -13,10 +13,10 @@
   </header>
 
   <form class="toolbar admin-filters" method="get">
-    <div class="search-box">
+    <div class="search">
       {{ icon('search') }}
       <label class="vh" for="q">Search</label>
-      <input id="q" name="q" type="search" value="{{ q }}" placeholder="Name or email">
+      <input class="input" id="q" name="q" type="search" value="{{ q }}" placeholder="Name or email">
     </div>
     <label class="vh" for="status">Status</label>
     <select id="status" name="status" {% if status %}class="is-set"{% endif %}>
@@ -61,9 +61,9 @@
               </td>
               <td>
                 {% if person.is_active %}
-                  <span class="badge green"><span class="dot"></span>Active</span>
+                  <span class="badge green">Active</span>
                 {% else %}
-                  <span class="badge"><span class="dot"></span>Deactivated</span>
+                  <span class="badge">Deactivated</span>
                 {% endif %}
               </td>
               <td class="num">{{ (person.created_at|string)[:10] }}</td>
@@ -71,9 +71,9 @@
                 {% if person.user_id == me %}
                   <button class="btn sm" type="button" disabled title="You cannot deactivate your own account">Deactivate</button>
                 {% elif person.is_active %}
-                  <details class="pop confirm" style="display: inline-block">
+                  <details class="dd" style="display: inline-block">
                     <summary class="btn sm danger">Deactivate</summary>
-                    <div class="pop-panel" style="text-align: left">
+                    <div class="pop right form-pop" style="text-align: left">
                       <h3>Deactivate {{ person.name }}?</h3>
                       <form method="post" action="{{ url_for('admin.set_active', user_id=person.user_id) }}">
                         <input type="hidden" name="active" value="0">

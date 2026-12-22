@@ -35,7 +35,7 @@
 
   {% if not boards %}
     <section class="panel empty empty-board">
-      <span class="empty-icon">{{ icon('boards') }}</span>
+      <span class="empty-icon">{{ icon('board') }}</span>
       <h2>You have no boards yet</h2>
       <p>Create your first board from a template to start organising your team's work.</p>
       <a class="btn primary" href="{{ url_for('boards.new_board') }}">{{ icon('plus') }}New board</a>
