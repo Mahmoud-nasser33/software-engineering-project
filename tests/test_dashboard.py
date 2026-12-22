@@ -4,6 +4,7 @@ Owner: jana
 """
 from db import get_db, transaction
 from models.board import Board
+from models.comment import Comment
 from models.stage import Stage
 from models.task import Task
 from models.user import User
@@ -83,3 +84,28 @@ def test_overdue_counter_link_opens_the_board_with_the_overdue_filter(app, clien
     assert f"/boards/{board_id}?" in html
     assert "assignee=me" in html
     assert "due=overdue" in html
+
+
+def test_recent_mentions_show_who_wrote_what_and_where(app, client):
+    """A mention shows its author, its text and a link to the task (the text used to be blank)."""
+    _register(client)
+    with app.app_context():
+        jana = User.findByEmail(EMAIL)
+        with transaction():
+            board = Board.create("Website", None, 1, jana.user_id)
+            omar = get_db().execute(
+                "INSERT INTO users (name, email, password_hash) VALUES ('Omar', 'omar@example.com', 'x')").lastrowid
+            get_db().execute(
+                "INSERT INTO board_memberships (board_id, user_id, role) VALUES (?, ?, 'member')",
+                (board.board_id, omar))
+            task = Task.create(Stage.forBoard(board.board_id)[0], jana.user_id, "Write the copy")
+            Comment.add(task.task_id, omar, "@Jana please check <b>this</b>")
+        task_id = task.task_id
+
+    page = client.get("/").get_data(as_text=True)
+
+    mentions = page.split("Recent mentions")[1]
+    assert "Omar" in mentions
+    assert "@Jana please check &lt;b&gt;this&lt;/b&gt;" in mentions      # shown, and escaped
+    assert "Write the copy" in mentions
+    assert f'href="/tasks/{task_id}"' in mentions

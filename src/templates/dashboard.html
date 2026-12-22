@@ -98,7 +98,13 @@
         {% if mentions %}
           <ul class="list">
             {% for mention in mentions %}
-              <li>{{ icon('at') }}<p class="grow small">{{ mention.text }}</p></li>
+              <li>
+                {{ icon('at') }}
+                <div class="grow">
+                  <p class="small"><b>{{ mention.author_name }}</b> on <a href="{{ url_for('tasks.show_task', task_id=mention.task_id) }}">{{ mention.task_title }}</a></p>
+                  <p class="small muted mention-text">{{ mention.content }}</p>
+                </div>
+              </li>
             {% endfor %}
           </ul>
         {% else %}
