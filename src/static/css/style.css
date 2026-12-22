@@ -434,30 +434,22 @@ body { margin: 0; }
 .tk .btn.pill-ghost:hover { background: rgba(255,255,255,.1); color: #fff; text-decoration: none; }
 .btn.lg { height: 48px; font-size: 15px; gap: 8px; }
 .hero { text-align: center; padding: 72px 24px 40px; max-width: 980px; margin: 0 auto; display: flex; flex-direction: column; align-items: center; }
-.eyebrow { display: inline-flex; align-items: center; gap: 10px; padding: 6px 14px; border-radius: 999px; border: 1px solid rgba(127, 203, 230, .25); background: rgba(127, 203, 230, .07); color: #9fd8ec; font-size: 13.5px; font-weight: 500; }
-.dot-live { width: 7px; height: 7px; border-radius: 50%; background: #5fd3a0; box-shadow: 0 0 0 4px rgba(95, 211, 160, .18); }
 .tk .hero h1, .tk .pub-h { margin-top: 22px; font-size: 68px; line-height: 1.02; letter-spacing: -.035em; font-weight: 600; color: #fff;
-  background: linear-gradient(180deg, #ffffff 30%, #a9c4cc 100%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+ }
 .pub .lead { margin-top: 20px; font-size: 18px; line-height: 28px; color: #9fb1b7; max-width: 620px; }
 .hero-actions { display: flex; gap: 12px; margin-top: 32px; }
-.stones { display: flex; gap: 34px; margin-top: 52px; }
-.stones li { display: flex; flex-direction: column; align-items: center; gap: 12px; color: #e6eef0; font-weight: 600; font-size: 14px; }
-.stone { position: relative; width: 60px; height: 60px; border-radius: 20px; display: grid; place-items: center; color: #fff;
-  background: radial-gradient(70% 60% at 30% 22%, rgba(255,255,255,.65), rgba(255,255,255,0) 60%), var(--c);
-  box-shadow: inset 0 -6px 12px rgba(0,0,0,.28), inset 0 2px 1px rgba(255,255,255,.45), 0 14px 26px -8px var(--c), 0 4px 10px rgba(0,0,0,.45); }
-.stone .ic { width: 26px; height: 26px; stroke-width: 2.1; filter: drop-shadow(0 1px 1px rgba(0,0,0,.35)); }
-.stone::after { content: ""; position: absolute; inset: -9px; border-radius: 26px; border: 1px solid rgba(255,255,255,.07); }
-.s-blue { --c: #2f6fd6; } .s-teal { --c: #12949e; } .s-red { --c: #c8413a; } .s-amber { --c: #d48a1c; } .s-green { --c: #2c9a5c; }
+.feat-ic { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 8px; border: 1px solid rgba(255,255,255,.12); color: #9fd8ec; }
+.facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; margin-top: 36px; padding-top: 20px; border-top: 1px solid rgba(255,255,255,.16); }
+.facts li { font-size: 13.5px; line-height: 20px; color: #a9bcc2; }
+.facts b { display: block; margin-bottom: 4px; font-size: 14px; font-weight: 600; color: #fff; }
+.tk .hero h1 { margin-top: 0; }
 .feature-grid { max-width: 1120px; margin: 24px auto 0; padding: 0 24px 96px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
 .feature { padding: 22px; border-radius: 16px; background: rgba(255,255,255,.035); border: 1px solid rgba(255,255,255,.08); }
 .tk .feature h3 { color: #fff; font-size: 15px; margin-top: 14px; }
 .feature p { margin-top: 6px; font-size: 14px; line-height: 21px; color: #9fb1b7; }
-.feature .stone { width: 40px; height: 40px; border-radius: 12px; }
-.feature .stone::after { display: none; }
-.feature .stone .ic { width: 20px; height: 20px; }
 .showcase { max-width: 1240px; margin: 24px auto 0; padding: 0 24px; }
 .window { border-radius: 16px; overflow: hidden; background: var(--bg); border: 1px solid rgba(255,255,255,.12);
-  box-shadow: 0 0 0 6px rgba(255,255,255,.03), 0 40px 120px -20px rgba(0,0,0,.8), 0 0 80px -20px rgba(56,168,206,.35); }
+  box-shadow: 0 0 0 6px rgba(255,255,255,.03), 0 40px 120px -20px rgba(0,0,0,.8); }
 .window-bar { display: flex; align-items: center; gap: 7px; height: 38px; padding: 0 14px; background: #f7f9fa; border-bottom: 1px solid var(--line); }
 .window-bar i { width: 11px; height: 11px; border-radius: 50%; background: #d5dcdf; }
 .window-bar span { margin-left: 10px; font-size: 12.5px; font-weight: 600; color: var(--muted); }
@@ -490,17 +482,14 @@ body { margin: 0; }
 .center { text-align: center; }
 .pub-auth-main { grid-template-rows: 1fr auto; }
 .auth-links { text-align: center; }
-.pub-auth-side .stones { justify-content: flex-start; gap: 26px; margin-top: 36px; }
-.pub-auth-side .stone { width: 52px; height: 52px; border-radius: 17px; }
-.pub-auth-side .stone .ic { width: 22px; height: 22px; }
-
+.pub-auth-side .pub-auth-side .pub-auth-side 
 /* 16 Smaller screens: the landing and log in stack -------------------- */
 @container (max-width: 960px) {
   .pub-auth { grid-template-columns: minmax(0, 1fr); }
   .pub-auth-side { min-height: 320px; padding: 24px; }
   .tk .pub-h, .tk .hero h1 { font-size: 40px; }
-  .stones { gap: 16px; flex-wrap: wrap; justify-content: center; }
   .feature-grid { grid-template-columns: minmax(0, 1fr); }
+  .facts { grid-template-columns: minmax(0, 1fr); }
   .pub-nav { padding: 16px 20px; }
   .pub-nav nav { gap: 14px; }
   .main { margin: 0; border-radius: 0; min-height: 100vh; }

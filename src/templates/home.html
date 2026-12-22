@@ -3,20 +3,12 @@
 {% block title %}Team Kanban · Boards with WIP limits for small teams{% endblock %}
 {% block public_content %}
   <section class="hero">
-    <p class="eyebrow"><span class="dot-live"></span>Boards, WIP limits and blocked tasks in one place</p>
     <h1>Finish work before<br>you start more.</h1>
     <p class="lead">Team Kanban gives small teams a board where every stage has a limit, every blocked task says why, and nothing goes stale without someone noticing.</p>
     <div class="hero-actions">
       <a class="btn pill-light lg" href="{{ url_for('auth.register') }}">Create account {{ icon('right') }}</a>
       <a class="btn pill-ghost lg" href="{{ url_for('auth.login') }}">Log in</a>
     </div>
-    <ul class="stones">
-      <li><span class="stone s-blue">{{ icon('board') }}</span>Plan</li>
-      <li><span class="stone s-teal">{{ icon('gauge') }}</span>Limit</li>
-      <li><span class="stone s-red">{{ icon('ban') }}</span>Unblock</li>
-      <li><span class="stone s-amber">{{ icon('at') }}</span>Mention</li>
-      <li><span class="stone s-green">{{ icon('csv') }}</span>Export</li>
-    </ul>
   </section>
 
   <section class="showcase" aria-label="A board in Team Kanban">
@@ -27,13 +19,13 @@
   </section>
 
   <section class="feature-grid" aria-label="What Team Kanban does">
-    <div class="feature"><span class="stone s-blue">{{ icon('board') }}</span><h3>Boards and stages</h3>
+    <div class="feature"><span class="feat-ic">{{ icon('board') }}</span><h3>Boards and stages</h3>
       <p>Start from a template, then shape the stages to how your team works.</p></div>
-    <div class="feature"><span class="stone s-teal">{{ icon('gauge') }}</span><h3>WIP limits</h3>
+    <div class="feature"><span class="feat-ic">{{ icon('gauge') }}</span><h3>WIP limits</h3>
       <p>Each stage holds a fixed number of tasks, so work finishes before more starts.</p></div>
-    <div class="feature"><span class="stone s-red">{{ icon('ban') }}</span><h3>Clear task status</h3>
+    <div class="feature"><span class="feat-ic">{{ icon('ban') }}</span><h3>Clear task status</h3>
       <p>Due dates, blocked reasons and stale work show on every card.</p></div>
-    <div class="feature"><span class="stone s-green">{{ icon('users') }}</span><h3>Roles</h3>
+    <div class="feature"><span class="feat-ic">{{ icon('users') }}</span><h3>Roles</h3>
       <p>Owners manage the board, Team Members move work, Viewers follow along.</p></div>
   </section>
   <footer class="pub-foot">Team Kanban · <a href="{{ url_for('help.faq') }}">FAQ</a></footer>
