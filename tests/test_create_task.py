@@ -149,6 +149,6 @@ def test_guest_cannot_add_a_task(client, board):
 
 def test_add_task_form_is_shown_to_members_but_not_to_viewers(client, board):
     login(client, board["member"])
-    assert "+ Add task" in client.get(f"/boards/{board['id']}").get_data(as_text=True)
+    assert 'class="add-task"' in client.get(f"/boards/{board['id']}").get_data(as_text=True)
     login(client, board["viewer"])
-    assert "+ Add task" not in client.get(f"/boards/{board['id']}").get_data(as_text=True)
+    assert 'class="add-task"' not in client.get(f"/boards/{board['id']}").get_data(as_text=True)

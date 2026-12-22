@@ -59,6 +59,15 @@
     });
   }
 
+  // The slot rail under a stage name: one slot per task the WIP limit allows.
+  function fillSlots(stage, s) {
+    var rail = stage.querySelector("[data-slots]");
+    if (!rail || rail.classList.contains("open") || rail.classList.contains("done")) { return; }
+    Array.prototype.forEach.call(rail.children, function (slot, n) {
+      slot.classList.toggle("in", n < s.count);
+    });
+  }
+
   // Update the "3/5" counters, the red full state and the "Move to..." menus.
   function applyCounts(stages) {
     var info = {};
@@ -70,6 +79,7 @@
       stage.querySelector("[data-wip]").textContent = s.count + (s.wip_limit ? "/" + s.wip_limit : "");
       stage.classList.toggle("is-full", s.full);
       stage.querySelector("[data-full-note]").hidden = !s.full;
+      fillSlots(stage, s);
     });
 
     board.querySelectorAll(".task-card").forEach(function (card) {

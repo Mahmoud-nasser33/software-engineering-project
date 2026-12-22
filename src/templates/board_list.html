@@ -1,48 +1,58 @@
 {% extends "base.html" %}
-{# The user's boards. Member B: FR-04. #}
+{% from "_macros.html" import icon %}
+{# The user's boards (FR-04). #}
 {% block title %}Boards · Team Kanban{% endblock %}
 
+{% macro board_row(board, archived=False) -%}
+  <a class="row-link board-card{% if archived %} is-archived{% endif %}" href="{{ url_for('stages.show_board', board_id=board.board_id) }}">
+    <span class="board-glyph" aria-hidden="true"><i></i><i></i><i></i></span>
+    <span class="row-main">
+      <span class="row-title">{{ board.name }}</span>
+      <span class="row-sub" style="display:block">{{ board.description or "No description" }}</span>
+    </span>
+    <span class="row-meta">
+      {% if archived %}<span class="badge">Archived · read-only</span>{% endif %}
+      <span class="badge accent">{{ board.role | capitalize }}</span>
+      <span>{{ board.task_count }} task{{ "" if board.task_count == 1 else "s" }}</span>
+      {{ icon('chevron-right', 'chev') }}
+    </span>
+  </a>
+{%- endmacro %}
+
 {% block content %}
-  <div class="list-head">
-    <h1>Boards</h1>
-    <a class="btn btn-primary" href="{{ url_for('boards.new_board') }}">+ New board</a>
-  </div>
+  <header class="page-head">
+    <div class="page-head-text">
+      <h1>Boards</h1>
+      <p>Every board you own or were invited to.</p>
+    </div>
+    <div class="page-actions">
+      <a class="btn primary" href="{{ url_for('boards.new_board') }}">{{ icon('plus') }}New board</a>
+    </div>
+  </header>
 
   {% set active = boards | rejectattr("is_archived") | list %}
   {% set archived = boards | selectattr("is_archived") | list %}
 
   {% if not boards %}
-    <section class="card empty-board">
+    <section class="panel empty empty-board">
+      <span class="empty-icon">{{ icon('board') }}</span>
       <h2>You have no boards yet</h2>
-      <p class="muted">Create your first board from a template to start organising your team's work.</p>
-      <a class="btn btn-primary" href="{{ url_for('boards.new_board') }}">New board</a>
+      <p>Create your first board from a template to start organising your team's work.</p>
+      <a class="btn primary" href="{{ url_for('boards.new_board') }}">{{ icon('plus') }}New board</a>
     </section>
   {% endif %}
 
   {% if active %}
-    <div class="board-grid">
-      {% for board in active %}
-        <a class="card board-card" href="{{ url_for('stages.show_board', board_id=board.board_id) }}">
-          <span class="pill pill-role">{{ board.role | capitalize }}</span>
-          <h2>{{ board.name }}</h2>
-          <p class="muted">{{ board.description or "No description" }}</p>
-          <p class="board-card-meta">{{ board.task_count }} task{{ "" if board.task_count == 1 else "s" }}</p>
-        </a>
-      {% endfor %}
+    <div class="section-title"><h2>Active <span class="count">{{ active | length }}</span></h2></div>
+    <div class="panel">
+      {% for board in active %}{{ board_row(board) }}{% endfor %}
     </div>
   {% endif %}
 
   {% if archived %}
-    <h2 class="archived-title">Archived</h2>
-    <div class="board-grid">
-      {% for board in archived %}
-        <a class="card board-card is-archived" href="{{ url_for('stages.show_board', board_id=board.board_id) }}">
-          <span class="pill pill-muted">Archived · read-only</span>
-          <h2>{{ board.name }}</h2>
-          <p class="muted">{{ board.description or "No description" }}</p>
-          <p class="board-card-meta">{{ board.role | capitalize }} · {{ board.task_count }} task{{ "" if board.task_count == 1 else "s" }}</p>
-        </a>
-      {% endfor %}
+    <div class="section-title"><h2>Archived <span class="count">{{ archived | length }}</span></h2></div>
+    <div class="panel">
+      {% for board in archived %}{{ board_row(board, True) }}{% endfor %}
     </div>
   {% endif %}
 {% endblock %}

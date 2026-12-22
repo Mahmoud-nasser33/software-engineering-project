@@ -68,7 +68,7 @@ def test_badge_page_open_and_mark_all_read(team):
     owen.post(f"/tasks/{team['task']}/assign", json={"assignee_id": 2})
     page = gina.get("/notifications/")
     assert page.status_code == 200 and b"Owen Owner" in page.data and b"Mark all as read" in page.data
-    assert b'Notifications <span class="pill pill-role">2</span>' in gina.get("/boards/").data
+    assert b'data-count="notifications">2</span>' in gina.get("/boards/").data
 
     with team["app"].app_context():
         assigned = [n for n in Notification.forUser(2) if n.kind == "assigned"][0]

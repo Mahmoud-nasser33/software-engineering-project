@@ -1,25 +1,24 @@
-{% extends "base.html" %}
+{% extends "_auth_layout.html" %}
 {% block title %}Log in · Team Kanban{% endblock %}
-{% block content %}
-  <section class="card auth-card">
-    <h1>Log in</h1>
-    <p class="muted">Welcome back to your boards.</p>
-
-    {% if error %}<div class="alert alert-error">{{ error }}</div>{% endif %}
-
-    <form method="post" novalidate>
-      <div>
-        <label for="email">Email</label>
-        <input id="email" name="email" type="email" value="{{ email }}" autocomplete="email">
-      </div>
-      <div>
-        <label for="password">Password</label>
-        <input id="password" name="password" type="password" autocomplete="current-password">
-      </div>
-            <p class="hint"><a href="{{ url_for('auth.reset_request') }}">Forgot password?</a></p>
-      <button class="btn btn-primary" type="submit">Log in</button>
-    </form>
-
-    <p class="auth-switch muted">New to Team Kanban? <a href="{{ url_for('auth.register') }}">Create an account</a></p>
-  </section>
+{% block auth_head %}
+  <h1>Welcome <em>back.</em></h1>
+  <p>Log in and pick up where the board left off.</p>
 {% endblock %}
+{% block auth_card %}
+  <form class="stack" method="post" novalidate>
+    {% if error %}<div class="alert alert-error">{{ error }}</div>{% endif %}
+    <div class="field">
+      <label for="email">Email</label>
+      <input class="input" id="email" name="email" type="email" value="{{ email }}" autocomplete="email" autofocus>
+    </div>
+    <div class="field">
+      <div class="row spread">
+        <label for="password" style="margin: 0">Password</label>
+        <a class="small" href="{{ url_for('auth.reset_request') }}">Forgot password?</a>
+      </div>
+      <input class="input" id="password" name="password" type="password" autocomplete="current-password">
+    </div>
+    <button class="btn pill-dark wide" type="submit">Log in</button>
+  </form>
+{% endblock %}
+{% block auth_switch %}New to Team Kanban? <a href="{{ url_for('auth.register') }}">Create an account</a>{% endblock %}

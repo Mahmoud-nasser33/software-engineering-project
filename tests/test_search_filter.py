@@ -206,8 +206,8 @@ def test_move_menu_returns_to_the_filtered_board(client, board):
 
 
 def test_stylesheet_keeps_the_filter_bar_layout():
-    """FR-18: the filter bar is a grid of fields; a merge once dropped these rules by accident."""
+    """FR-18: the filter bar is one toolbar row; a merge once dropped these rules by accident."""
     css_path = os.path.join(os.path.dirname(__file__), os.pardir, "src", "static", "css", "style.css")
     with open(css_path, encoding="utf-8") as f:
         css = f.read()
-    assert ".filter-bar {" in css and ".filter-summary" in css
+    assert ".filters {" in css and ".filter-summary" in css

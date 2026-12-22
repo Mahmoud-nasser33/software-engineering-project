@@ -242,7 +242,7 @@ def test_header_shows_the_number_of_pending_invitations(client, setup):
     Invitation.create(setup["board"], setup["owner"], "gina@example.com", "member")
     get_db().commit()
     login(client, setup["guest"])
-    assert b'pill pill-role">1</span>' in client.get("/boards/").data
+    assert b'data-count="invitations">1</span>' in client.get("/boards/").data
 
 
 def test_owner_can_cancel_an_invitation(client, setup):

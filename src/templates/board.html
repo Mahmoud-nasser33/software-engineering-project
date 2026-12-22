@@ -1,233 +1,258 @@
 {% extends "base.html" %}
-{# Board View (Design Document, Figure 4.3.4). Member C: stages, WIP counters, moving tasks (FR-08, FR-09, FR-13). #}
+{% from "_macros.html" import icon, avatar, priority %}
+{# Board View: stages, WIP counters, moving tasks (FR-08, FR-09, FR-13), search and filters (FR-18). #}
 {% block title %}{{ board.name }} · Team Kanban{% endblock %}
+{% block main_class %} is-board{% endblock %}
 
-{% block content %}
+{# One slot per task the stage may hold; open stages show a single grey rail, the last stage a green one. #}
+{% macro slots(column, last) -%}
+  {%- set limit = column.stage.wip_limit -%}
+  {%- if last -%}
+    <div class="slots done" data-slots><i></i></div>
+  {%- elif limit and limit <= 12 -%}
+    <div class="slots" data-slots>{% for n in range(limit) %}<i{% if n < column.count %} class="in"{% endif %}></i>{% endfor %}</div>
+  {%- else -%}
+    <div class="slots open" data-slots><i></i></div>
+  {%- endif -%}
+{%- endmacro %}
+
+{% block page_head %}
   {% set active_tab = "board" %}
   {% include "_board_header.html" %}
+{% endblock %}
 
-  {# FR-18 search, filter and sort (Member C). A GET form, so the filters live in the URL:
-     a dashboard counter (FR-20) can link straight to a filtered board. #}
+{% block body %}
   {% if columns %}
-    <form class="card filter-bar" method="get" action="{{ url_for('stages.show_board', board_id=board.board_id) }}"
-          role="search" aria-label="Search and filter tasks">
-      <div class="filter-search">
-        <label for="filter-q">Search</label>
-        <input id="filter-q" name="q" type="search" value="{{ search.q }}" maxlength="100"
-               placeholder="Title or description">
-      </div>
-      <div>
-        <label for="filter-assignee">Assignee</label>
-        <select id="filter-assignee" name="assignee">
-          <option value="">Anyone</option>
+    <section class="tools" aria-label="Search, filters and saved views">
+      {# FR-18: a GET form, so the filters live in the URL and a dashboard counter can link to them #}
+      <form class="filters filter-bar" method="get" action="{{ url_for('stages.show_board', board_id=board.board_id) }}"
+            role="search" aria-label="Search and filter tasks">
+        <div class="search">
+          {{ icon('search') }}
+          <label class="vh" for="filter-q">Search</label>
+          <input class="input" id="filter-q" name="q" type="search" value="{{ search.q }}" maxlength="100" placeholder="Search tasks">
+        </div>
+        <label class="vh" for="filter-assignee">Assignee</label>
+        <select class="fbtn{% if search.assignee %} on{% endif %}" id="filter-assignee" name="assignee" onchange="this.form.submit()">
+          <option value="">Assignee</option>
           <option value="me" {% if search.assignee == 'me' %}selected{% endif %}>Me</option>
           <option value="none" {% if search.assignee == 'none' %}selected{% endif %}>Unassigned</option>
           {% for person in assignees %}
             <option value="{{ person.user_id }}" {% if search.assignee == person.user_id|string %}selected{% endif %}>{{ person.name }}</option>
           {% endfor %}
         </select>
-      </div>
-      <div>
-        <label for="filter-label">Label</label>
-        <select id="filter-label" name="label">
-          <option value="">Any label</option>
+        <label class="vh" for="filter-label">Label</label>
+        <select class="fbtn{% if search.label %} on{% endif %}" id="filter-label" name="label" onchange="this.form.submit()">
+          <option value="">Label</option>
           {% for label in labels %}
             <option value="{{ label.label_id }}" {% if search.label == label.label_id|string %}selected{% endif %}>{{ label.name }}</option>
           {% endfor %}
         </select>
-      </div>
-      <div>
-        <label for="filter-priority">Priority</label>
-        <select id="filter-priority" name="priority">
-          <option value="">Any priority</option>
-          {% for priority in priorities %}
-            <option value="{{ priority }}" {% if search.priority == priority %}selected{% endif %}>{{ priority }}</option>
+        <label class="vh" for="filter-priority">Priority</label>
+        <select class="fbtn{% if search.priority %} on{% endif %}" id="filter-priority" name="priority" onchange="this.form.submit()">
+          <option value="">Priority</option>
+          {% for level in priorities %}
+            <option value="{{ level }}" {% if search.priority == level %}selected{% endif %}>{{ level }}</option>
           {% endfor %}
         </select>
-      </div>
-      <div>
-        <label for="filter-due">Due date</label>
-        <select id="filter-due" name="due">
-          <option value="">Any date</option>
+        <label class="vh" for="filter-due">Due date</label>
+        <select class="fbtn{% if search.due %} on{% endif %}" id="filter-due" name="due" onchange="this.form.submit()">
+          <option value="">Due date</option>
           {% for key, text in due_choices.items() %}
             <option value="{{ key }}" {% if search.due == key %}selected{% endif %}>{{ text }}</option>
           {% endfor %}
         </select>
-      </div>
-      <div>
-        <label for="filter-status">Status</label>
-        <select id="filter-status" name="status">
-          <option value="">Any status</option>
+        <label class="vh" for="filter-status">Status</label>
+        <select class="fbtn{% if search.status %} on{% endif %}" id="filter-status" name="status" onchange="this.form.submit()">
+          <option value="">Status</option>
           {% for key, text in status_choices.items() %}
             <option value="{{ key }}" {% if search.status == key %}selected{% endif %}>{{ text }}</option>
           {% endfor %}
         </select>
-      </div>
-      <div>
-        <label for="filter-sort">Sort</label>
-        <select id="filter-sort" name="sort">
-          {% for key, option in sorts.items() %}
-            <option value="{{ key }}" {% if search.sort == key %}selected{% endif %}>{{ option.label }}</option>
-          {% endfor %}
-        </select>
-      </div>
-      <div class="filter-actions">
-        <button class="btn btn-primary" type="submit">Apply</button>
         {% if search.is_changed %}
-          <a class="btn btn-secondary" href="{{ url_for('stages.show_board', board_id=board.board_id) }}">Clear filters</a>
+          <a class="btn ghost sm" href="{{ url_for('stages.show_board', board_id=board.board_id) }}">{{ icon('x', 'ic-sm') }}Clear filters</a>
+        {% endif %}
+        <div class="row push">
+          <label class="vh" for="filter-sort">Sort</label>
+          <select class="fbtn{% if search.sort != 'position' %} on{% endif %}" id="filter-sort" name="sort" onchange="this.form.submit()">
+            {% for key, option in sorts.items() %}
+              <option value="{{ key }}" {% if search.sort == key %}selected{% endif %}>Sort: {{ option.label | lower }}</option>
+            {% endfor %}
+          </select>
+          <button class="btn sm" type="submit">Apply</button>
+        </div>
+      </form>
+
+      {# FR-24 saved views: private to the current user #}
+      <div class="views saved-views" aria-label="Saved views">
+        <a class="chip" href="{{ url_for('stages.show_board', board_id=board.board_id) }}" aria-pressed="{{ 'false' if search.is_changed else 'true' }}">All tasks</a>
+        {% for view in saved_views %}
+          <a class="chip view-chip" href="{{ url_for('stages.apply_saved_view', board_id=board.board_id, view_id=view.view_id) }}" aria-pressed="false">{{ view.name }}</a>
+        {% endfor %}
+
+        <details class="dd">
+          <summary class="btn ghost sm">{{ icon('plus', 'ic-sm') }}Save view</summary>
+          <div class="pop form-pop">
+            <h3>Save the current filters</h3>
+            <p class="muted small">Only you can see your saved views.</p>
+            <form method="post" action="{{ url_for('stages.save_view', board_id=board.board_id) }}" class="save-view-form stack" style="gap: var(--s2)">
+              <input type="hidden" name="query_string" value="{{ search.query_args()|urlencode }}">
+              <label class="lbl" for="view-name">Save the current filter as</label>
+              <input class="input" id="view-name" type="text" name="name" maxlength="40" required placeholder="e.g. My urgent tasks">
+              <button class="btn primary" type="submit">Save view</button>
+            </form>
+          </div>
+        </details>
+
+        {% if saved_views %}
+          <details class="dd">
+            <summary class="btn ghost sm">Manage</summary>
+            <div class="pop form-pop" style="min-width: 360px">
+              <h3>Your views</h3>
+              <ul class="view-manage view-list">
+                {% for view in saved_views %}
+                  <li>
+                    <form method="post" action="{{ url_for('stages.rename_saved_view', board_id=board.board_id, view_id=view.view_id) }}">
+                      <input class="input sm" type="text" name="name" value="{{ view.name }}" maxlength="40" required aria-label="View name">
+                      <button class="btn sm" type="submit">Rename</button>
+                    </form>
+                    <form method="post" action="{{ url_for('stages.delete_saved_view', board_id=board.board_id, view_id=view.view_id) }}"
+                          onsubmit="return confirm('Delete this saved view?');">
+                      <button class="icon-btn" type="submit" aria-label="Delete {{ view.name }}" title="Delete">{{ icon('trash') }}</button>
+                    </form>
+                  </li>
+                {% endfor %}
+              </ul>
+            </div>
+          </details>
+        {% endif %}
+
+        {% if search.is_filtered %}
+          <span class="filter-summary push" data-filter-summary>Showing {{ shown }} of {{ total }} tasks.
+            {% if can_edit %}Drag and drop is off while filtering; use “Move to…” on a card.{% endif %}</span>
+        {% elif search.is_changed and can_edit %}
+          <span class="filter-summary push">Drag and drop is off while the board is sorted; use “Move to…” on a card.</span>
+        {% else %}
+          <span class="filter-summary push">Showing all {{ total }} tasks</span>
         {% endif %}
       </div>
-    </form>
-        {# FR-24 saved views (bonus, Member D): private to the current user #}
-    <section class="card saved-views" aria-label="Saved views">
-      <h3>Saved views</h3>
-      {% if saved_views %}
-        <ul class="view-list">
-          {% for view in saved_views %}
-            <li>
-              <a class="btn btn-secondary" href="{{ url_for('stages.apply_saved_view', board_id=board.board_id, view_id=view.view_id) }}">{{ view.name }}</a>
-              <form method="post" action="{{ url_for('stages.rename_saved_view', board_id=board.board_id, view_id=view.view_id) }}">
-                <input type="text" name="name" value="{{ view.name }}" maxlength="40" required aria-label="View name">
-                <button class="btn" type="submit">Rename</button>
-              </form>
-              <form method="post" action="{{ url_for('stages.delete_saved_view', board_id=board.board_id, view_id=view.view_id) }}"
-                    onsubmit="return confirm('Delete this saved view?');">
-                <button class="btn btn-danger" type="submit">Delete</button>
-              </form>
-            </li>
-          {% endfor %}
-        </ul>
-      {% else %}
-        <p class="muted">No saved views yet. Set filters above, then save them here.</p>
-      {% endif %}
-      <form method="post" action="{{ url_for('stages.save_view', board_id=board.board_id) }}" class="save-view-form">
-        <input type="hidden" name="query_string" value="{{ search.query_args()|urlencode }}">
-        <label for="view-name">Save the current filter as</label>
-        <input id="view-name" type="text" name="name" maxlength="40" required placeholder="e.g. My urgent tasks">
-        <button class="btn btn-primary" type="submit">Save view</button>
-      </form>
     </section>
-    {% if search.is_filtered %}
-      <p class="filter-summary muted" data-filter-summary>Showing {{ shown }} of {{ total }} tasks.
-        {% if can_edit %}Drag and drop is off while filtering; use “Move to…” on a card.{% endif %}</p>
-    {% elif search.is_changed and can_edit %}
-      <p class="filter-summary muted">Drag and drop is off while the board is sorted; use “Move to…” on a card.</p>
-    {% endif %}
   {% endif %}
 
   {% if not columns %}
-    <section class="card empty-board">
-      <h2>This board has no stages yet</h2>
-      {% if membership.role == 'owner' %}
-        <p class="muted">Add the first stage to start placing tasks.</p>
-        <a class="btn btn-primary" href="{{ url_for('stages.board_settings', board_id=board.board_id) }}">Add a stage</a>
-      {% else %}
-        <p class="muted">The Board Owner has not added any stages.</p>
-      {% endif %}
-    </section>
+    <div class="content">
+      <section class="panel empty empty-board">
+        <div class="empty-lanes" aria-hidden="true"><i style="height: 56px"></i><i class="in" style="height: 72px"></i><i style="height: 40px"></i></div>
+        <h2>This board has no stages yet</h2>
+        {% if membership.role == 'owner' %}
+          <p class="muted">Add the first stage to start placing tasks.</p>
+          <a class="btn primary" href="{{ url_for('stages.board_settings', board_id=board.board_id) }}">{{ icon('plus') }}Add a stage</a>
+        {% else %}
+          <p class="muted">The Board Owner has not added any stages.</p>
+        {% endif %}
+      </section>
+    </div>
   {% else %}
     <div class="board" data-board-id="{{ board.board_id }}">
       {% for column in columns %}
         {% set stage = column.stage %}
-        <section class="stage{% if column.full %} is-full{% endif %}" data-stage-id="{{ stage.stage_id }}"
-                 data-stage-name="{{ stage.name }}" aria-label="{{ stage.name }} stage">
+        {% set is_last = loop.last %}
+        <section class="stage{% if column.full %} is-full{% endif %}{% if loop.last %} is-last{% endif %}" data-stage-id="{{ stage.stage_id }}"
+                 data-stage-name="{{ stage.name }}" data-wip-limit="{{ stage.wip_limit or '' }}" aria-label="{{ stage.name }} stage">
           <header class="stage-head">
-            <h2>{{ stage.name }}</h2>
-            <span class="wip" data-wip title="Tasks in this stage{% if stage.wip_limit %} / WIP limit{% endif %}">
-              {{ column.count }}{% if stage.wip_limit %}/{{ stage.wip_limit }}{% endif %}
-            </span>
+            <div class="stage-title">
+              <h2>{{ stage.name }}</h2>
+              <span class="wip" data-wip title="Tasks in this stage{% if stage.wip_limit %} / WIP limit{% endif %}">
+                {{- column.count }}{% if stage.wip_limit %}/{{ stage.wip_limit }}{% endif -%}
+              </span>
+              {% if loop.last %}<span class="badge green push">{{ icon('flag', 'ic-sm') }}Completion stage</span>{% endif %}
+            </div>
+            {{ slots(column, loop.last) }}
           </header>
-          {% if loop.last %}<p class="stage-note done">✓ Completion stage</p>{% endif %}
-          <p class="stage-note full" data-full-note {% if not column.full %}hidden{% endif %}>WIP limit reached</p>
+          <p class="full-note" data-full-note {% if not column.full %}hidden{% endif %}>{{ icon('ban') }}WIP limit reached. Move a task out to add one.</p>
 
-          {# FR-10 (Member B): "+ Add task" for the Owner and Team Members, also hidden on archived boards #}
+          {# FR-10: the Owner and Team Members can add tasks; hidden on archived boards #}
           {% if can_edit %}
             <details class="add-task">
-              <summary>+ Add task</summary>
-              <form method="post" action="{{ url_for('tasks.create_task') }}">
+              <summary>{{ icon('plus') }}Add task</summary>
+              <form class="add-form" method="post" action="{{ url_for('tasks.create_task') }}">
                 <input type="hidden" name="stage_id" value="{{ stage.stage_id }}">
-                <div>
-                  <label for="new-title-{{ stage.stage_id }}">Title</label>
-                  <input id="new-title-{{ stage.stage_id }}" name="title" maxlength="100" required>
+                <label class="vh" for="new-title-{{ stage.stage_id }}">Title</label>
+                <input class="input sm" id="new-title-{{ stage.stage_id }}" name="title" maxlength="100" required placeholder="Task title">
+                <label class="vh" for="new-desc-{{ stage.stage_id }}">Description (optional)</label>
+                <textarea class="input sm" id="new-desc-{{ stage.stage_id }}" name="description" rows="2" placeholder="Description (optional)"></textarea>
+                <label class="vh" for="new-priority-{{ stage.stage_id }}">Priority</label>
+                <select class="input sm" id="new-priority-{{ stage.stage_id }}" name="priority">
+                  <option value="Low">Low priority</option>
+                  <option value="Medium" selected>Medium priority</option>
+                  <option value="High">High priority</option>
+                </select>
+                <div class="row">
+                  <button class="btn primary sm" type="submit" {% if column.full %}disabled{% endif %}>Add task</button>
+                  <button class="btn ghost sm" type="button" onclick="this.closest('details').open = false">Cancel</button>
                 </div>
-                <div>
-                  <label for="new-desc-{{ stage.stage_id }}">Description (optional)</label>
-                  <textarea id="new-desc-{{ stage.stage_id }}" name="description" rows="2"></textarea>
-                </div>
-                <div>
-                  <label for="new-priority-{{ stage.stage_id }}">Priority</label>
-                  <select id="new-priority-{{ stage.stage_id }}" name="priority">
-                    <option value="Low">Low</option>
-                    <option value="Medium" selected>Medium</option>
-                    <option value="High">High</option>
-                  </select>
-                </div>
-                <button class="btn btn-primary" type="submit" {% if column.full %}disabled{% endif %}>Add task</button>
               </form>
             </details>
           {% endif %}
 
           <ol class="cards" data-dropzone>
             {% for task in column.tasks %}
-                            {% set overdue = task.isOverdue() %}
+              {% set overdue = task.isOverdue() %}
               {% set due_soon = task.isDueSoon() %}
               {% set stale = task.isStale(board.stale_after_days) %}
-              <li class="task-card{% if task.is_blocked %} is-blocked{% endif %}{% if overdue %} is-overdue{% elif due_soon %} is-due-soon{% endif %}{% if stale %} is-stale{% endif %}" data-task-id="{{ task.task_id }}"
+              {% set tags = card_labels.get(task.task_id, []) %}
+              <li class="card task-card{% if task.is_blocked %} blocked{% endif %}{% if stale %} stale{% endif %}{% if is_last %} done{% endif %}"
+                  data-task-id="{{ task.task_id }}"
                   data-move-url="{{ url_for('tasks.move_task', task_id=task.task_id) }}"
                   {% if can_edit and not search.is_changed %}draggable="true"{% endif %}>
-                                <p class="task-title"><a href="{{ url_for('tasks.show_task', task_id=task.task_id) }}">{{ task.title }}</a></p>
-                {% if task.is_blocked %}
-                  <p class="blocked-reason">⛔ Blocked · {{ task.blocked_reason }}</p>
-                {% endif %}
-                                {% set tags = card_labels.get(task.task_id, []) %}
-                {% if tags %}
-                  <div class="card-labels">
-                    {% for tag in tags %}
-                      <span class="label-tag" style="background: {{ tag.colour }};">{{ tag.name }}</span>
-                    {% endfor %}
-                  </div>
-                {% endif %}
-                <div class="task-meta">
-                  <span class="priority priority-{{ task.priority | lower }}">{{ task.priority }}</span>
-                                    {% set check = progress.get(task.task_id) %}
-                  {% if check %}
-                    <span class="checklist-count" title="Checklist: done / total">☑ {{ check[0] }}/{{ check[1] }}</span>
-                  {% endif %}
-                                    {% if task.due_date %}
-                    <span class="due-date{% if overdue %} due-overdue{% elif due_soon %} due-soon{% endif %}" title="Due date">📅 {{ task.due_date }}{% if overdue %} · Overdue{% elif due_soon %} · Due soon{% endif %}</span>
-                  {% endif %}
-                  {% if stale %}<span class="stale-tag">Stale</span>{% endif %}
-                                    {% set assignee = task.assignee() %}
-                  {% if assignee %}
-                    <span class="assignee" title="Assigned to {{ assignee.name }}">
-                      {% if assignee.avatar %}<img src="{{ url_for('static', filename='avatars/' ~ assignee.avatar) }}" alt="{{ assignee.name }}">{% else %}{{ assignee.name[:1] | upper }}{% endif %}
-                    </span>
-                  {% endif %}
+                <div class="card-top">
+                  {%- for tag in tags %}<span class="label" style="--c: {{ tag.colour }}">{{ tag.name }}</span>{% endfor -%}
                 </div>
 
                 {% if can_edit %}
-                  <details class="move-menu">
-                    <summary>Move to…</summary>
-                    <form method="post" action="{{ url_for('tasks.move_task', task_id=task.task_id) }}">
-                      {# keep the filters after the move (FR-18) #}
-                      {% for key, value in search.query_args().items() %}
-                        <input type="hidden" name="return_{{ key }}" value="{{ value }}">
-                      {% endfor %}
-                      {% for option in columns %}
-                        {% set current = option.stage.stage_id == stage.stage_id %}
-                        <button type="submit" name="stage_id" value="{{ option.stage.stage_id }}"
-                                {% if current or option.full %}disabled{% endif %}>
-                          <span>{{ option.stage.name }}</span>
-                          <small>{% if current %}current{% elif option.full %}full {{ option.count }}/{{ option.stage.wip_limit }}{% endif %}</small>
-                        </button>
-                      {% endfor %}
-                    </form>
+                  <details class="dd move move-menu">
+                    <summary class="icon-btn" aria-label="Move to…" title="Move to…">{{ icon('dots') }}</summary>
+                    <div class="pop right">
+                      <div class="pop-title">Move to…</div>
+                      <form method="post" action="{{ url_for('tasks.move_task', task_id=task.task_id) }}">
+                        {# keep the filters after the move (FR-18) #}
+                        {% for key, value in search.query_args().items() %}
+                          <input type="hidden" name="return_{{ key }}" value="{{ value }}">
+                        {% endfor %}
+                        {% for option in columns %}
+                          {% set current = option.stage.stage_id == stage.stage_id %}
+                          <button class="opt" type="submit" name="stage_id" value="{{ option.stage.stage_id }}"
+                                  {% if current or option.full %}disabled{% endif %}>
+                            <span>{{ option.stage.name }}</span>
+                            <small>{% if current %}current{% elif option.full %}full {{ option.count }}/{{ option.stage.wip_limit }}{% endif %}</small>
+                          </button>
+                        {% endfor %}
+                      </form>
+                    </div>
                   </details>
                 {% endif %}
+
+                <a class="card-title" href="{{ url_for('tasks.show_task', task_id=task.task_id) }}" draggable="false">{{ task.title }}</a>
+                {% if task.is_blocked %}
+                  <p class="note-line red">{{ icon('ban') }}<span>Blocked · {{ task.blocked_reason }}</span></p>
+                {% endif %}
+                <div class="card-meta">
+                  {{ priority(task.priority) }}
+                  {% set check = progress.get(task.task_id) %}
+                  {% if check %}
+                    <span class="{% if check[0] == check[1] %}green{% endif %}" title="Checklist: done / total">{{ icon('tasks') }}{{ check[0] }}/{{ check[1] }}</span>
+                  {% endif %}
+                  {% if task.due_date %}
+                    <span class="{% if overdue %}red{% elif due_soon %}amber{% endif %}" title="Due date">{{ icon('hour' if overdue else 'cal') }}{{ task.due_date }}{% if overdue %} · Overdue{% elif due_soon %} · Due soon{% endif %}</span>
+                  {% endif %}
+                  {% if stale %}<span title="No change for {{ board.stale_after_days }} days">{{ icon('clock') }}Stale</span>{% endif %}
+                  {% set assignee = task.assignee() %}
+                  {% if assignee %}{{ avatar(assignee.name, assignee.avatar) }}{% endif %}
+                </div>
               </li>
             {% endfor %}
           </ol>
-          <p class="empty-hint" data-empty-hint {% if column.tasks %}hidden{% endif %}>
+          <p class="lane-empty" data-empty-hint {% if column.tasks %}hidden{% endif %}>
             {%- if search.is_filtered %}No matching tasks{% else %}No tasks{% endif -%}
           </p>
         </section>
@@ -236,8 +261,9 @@
   {% endif %}
 
   <div class="toast" role="alert" data-toast hidden>
+    {{ icon('ban') }}
     <span data-toast-text></span>
-    <button type="button" class="toast-close" data-toast-close>Dismiss</button>
+    <button type="button" class="linkish toast-close" data-toast-close style="color: #9fd8ec">Dismiss</button>
   </div>
 {% endblock %}
 

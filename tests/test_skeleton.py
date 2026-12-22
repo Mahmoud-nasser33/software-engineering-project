@@ -19,6 +19,19 @@ def test_home_page_loads(client):
     assert b"Team" in response.data
 
 
+def test_landing_page_has_the_demo_video(client):
+    page = client.get("/").data
+    assert b'href="#demo-film"' in page and b'id="demo-film"' in page
+    for name, kind in (("team-kanban-demo.mp4", "video/mp4"), ("team-kanban-demo.jpg", "image/jpeg")):
+        url = "/static/video/" + name
+        assert url.encode() in page
+        # Browsers ask for the video in parts, which is what makes seeking work.
+        part = client.get(url, headers={"Range": "bytes=0-99"})
+        assert part.status_code == 206
+        assert part.mimetype == kind
+        assert len(part.data) == 100
+
+
 def test_unknown_page_shows_404(client):
     response = client.get("/no-such-page")
     assert response.status_code == 404
