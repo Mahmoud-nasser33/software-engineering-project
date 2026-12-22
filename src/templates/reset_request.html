@@ -1,29 +1,33 @@
 {% extends "base.html" %}
 {% block title %}Reset password · Team Kanban{% endblock %}
 {% block content %}
-  <section class="card auth-card">
-    <h1>Reset your password</h1>
-    <p class="muted">Enter your email and we will show you a one-time link.</p>
+  <div class="auth">
+    <section class="card auth-card">
+      <div class="card-body">
+        <h1>Reset your password</h1>
+        <p class="lead">Enter your email and we will show you a one-time link.</p>
 
-    {% if submitted %}
-      <div class="alert alert-info">If this email belongs to an account, a reset link is shown below.</div>
-      {% if reset_link %}
-        <div class="reset-box">
-          <strong>Simulated email: nothing was sent</strong>
-          <p class="hint">This link works once and expires in {{ minutes }} minutes.</p>
-          <a href="{{ reset_link }}">{{ request.host_url.rstrip('/') }}{{ reset_link }}</a>
-        </div>
-      {% endif %}
-    {% endif %}
+        {% if submitted %}
+          <div class="alert alert-info" style="margin: 20px 0 0">If this email belongs to an account, a reset link is shown below.</div>
+          {% if reset_link %}
+            <div class="reset-box">
+              <strong>Simulated email: nothing was sent</strong>
+              <p class="hint">This link works once and expires in {{ minutes }} minutes.</p>
+              <a href="{{ reset_link }}">{{ request.host_url.rstrip('/') }}{{ reset_link }}</a>
+            </div>
+          {% endif %}
+        {% endif %}
 
-    <form method="post" novalidate>
-      <div>
-        <label for="email">Email</label>
-        <input id="email" name="email" type="email" value="{{ email }}" autocomplete="email">
+        <form method="post" novalidate>
+          <div>
+            <label for="email">Email</label>
+            <input id="email" name="email" type="email" value="{{ email }}" autocomplete="email">
+          </div>
+          <button class="btn btn-primary btn-block" type="submit">Send reset link</button>
+        </form>
+
+        <p class="auth-switch"><a href="{{ url_for('auth.login') }}">Back to log in</a></p>
       </div>
-      <button class="btn btn-primary" type="submit">Send reset link</button>
-    </form>
-
-    <p class="auth-switch muted"><a href="{{ url_for('auth.login') }}">Back to log in</a></p>
-  </section>
+    </section>
+  </div>
 {% endblock %}

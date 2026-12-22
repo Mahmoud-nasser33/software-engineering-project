@@ -1,9 +1,10 @@
 {% extends "base.html" %}
 {% block title %}Not allowed · Team Kanban{% endblock %}
 {% block content %}
-  <section class="card">
+  <section class="error-page">
+    <p class="error-code">Error 403</p>
     <h1>You can't do that here</h1>
-    <p class="muted">Your role on this board does not allow this action.</p>
+    <p>Your role on this board does not allow this action.</p>
     <a class="btn btn-secondary" href="{{ url_for('dashboard.home') }}">Back to the dashboard</a>
   </section>
 {% endblock %}

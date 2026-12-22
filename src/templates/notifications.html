@@ -1,34 +1,45 @@
 {% extends "base.html" %}
+{% from "_macros.html" import icon, avatar %}
 {# FR-22: the logged-in user's notifications, unread first. #}
 {% block title %}Notifications · Team Kanban{% endblock %}
 
 {% block content %}
-  <div class="list-head">
-    <h1>Notifications</h1>
+  <header class="page-head">
+    <div class="page-head-text">
+      <h1>Notifications</h1>
+      <p>Assignments, mentions and invitations that involve you.</p>
+    </div>
     {% if notifications|selectattr('is_read', 'equalto', 0)|list %}
-      <form method="post" action="{{ url_for('notifications.read_all') }}">
-        <button class="btn btn-secondary" type="submit">Mark all as read</button>
+      <form method="post" action="{{ url_for('notifications.read_all') }}" class="page-actions">
+        <button class="btn btn-secondary" type="submit">{{ icon('check') }}Mark all as read</button>
       </form>
     {% endif %}
-  </div>
-  <section class="card">
-    {% if notifications %}
-      <ul class="member-list">
+  </header>
+
+  {% if notifications %}
+    <section class="card">
+      <ul class="rows member-list">
         {% for n in notifications %}
           <li class="member-row{% if not n.is_read %} is-unread{% endif %}">
-            <div class="member-who">
-              {% if not n.is_read %}<b>{% endif %}{{ n.actor_name or 'Someone' }} {{ n.message }}{% if not n.is_read %}</b>{% endif %}
-              <div class="muted">{{ n.board_name or '' }} · {{ n.created_at|string|truncate(16, True, '') }} UTC</div>
+            <span class="{{ 'unread-mark' if not n.is_read else 'read-mark' }}" aria-hidden="true"></span>
+            {{ avatar(n.actor_name or 'Someone', size='md') }}
+            <div class="row-main member-who">
+              <div class="row-title">{{ n.actor_name or 'Someone' }} {{ n.message }}</div>
+              <div class="row-sub">{% if not n.is_read %}<span class="sr-only">Unread · </span>{% endif %}{{ n.board_name or '' }} · {{ n.created_at|string|truncate(16, True, '') }} UTC</div>
             </div>
             <form method="post" action="{{ url_for('notifications.open_notification', notification_id=n.notification_id) }}">
-              <button class="btn {{ 'btn-primary' if not n.is_read else 'btn-secondary' }}" type="submit">Open</button>
+              <button class="btn btn-sm {{ 'btn-primary' if not n.is_read else 'btn-secondary' }}" type="submit">Open</button>
             </form>
           </li>
         {% endfor %}
       </ul>
-    {% else %}
-      <p class="muted">No notifications yet. You are told here when someone assigns you a task,
+    </section>
+  {% else %}
+    <section class="card empty">
+      <span class="empty-icon">{{ icon('bell') }}</span>
+      <h2>You're all caught up</h2>
+      <p>No notifications yet. You are told here when someone assigns you a task,
         mentions you in a comment or invites you to a board.</p>
-    {% endif %}
-  </section>
+    </section>
+  {% endif %}
 {% endblock %}

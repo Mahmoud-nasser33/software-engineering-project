@@ -1,9 +1,10 @@
 {% extends "base.html" %}
 {% block title %}Something went wrong · Team Kanban{% endblock %}
 {% block content %}
-  <section class="card">
+  <section class="error-page">
+    <p class="error-code">Error 500</p>
     <h1>Something went wrong</h1>
-    <p class="muted">Sorry, the server could not finish your request. Nothing was half-saved: your data is safe.
+    <p>Sorry, the server could not finish your request. Nothing was half-saved: your data is safe.
       Please try again. If the problem stays, tell the team and mention what you were doing.</p>
     <a class="btn btn-secondary" href="{{ url_for('dashboard.home') }}">Back to the dashboard</a>
   </section>

@@ -1,111 +1,101 @@
 {% extends "base.html" %}
+{% from "_macros.html" import icon %}
+{# FR-20: dashboard. Every counter has a label; colour is never the only signal. #}
 {% block title %}Dashboard · Team Kanban{% endblock %}
 
-{% block head %}
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">
-{% endblock %}
+{% macro stat(label, value, href, tone="") -%}
+  <a class="stat{% if tone %} is-{{ tone }}{% endif %}{% if value %} has-value{% endif %}" href="{{ href }}">
+    <span class="stat-label"><span class="dot"></span>{{ label }}</span>
+    <span class="stat-number">{{ value }}</span>
+  </a>
+{%- endmacro %}
 
 {% block content %}
-  <div class="list-head">
-    <h1>Hello, {{ session.get('user_name') }}</h1>
-    <a class="btn btn-primary" href="{{ url_for('boards.new_board') }}">+ New board</a>
-  </div>
+  <header class="page-head">
+    <div class="page-head-text">
+      <h1>Hello, {{ session.get('user_name') }}</h1>
+      <p>Your tasks across every board you belong to.</p>
+    </div>
+    <div class="page-actions">
+      <a class="btn btn-primary" href="{{ url_for('boards.new_board') }}">{{ icon('plus') }}New board</a>
+    </div>
+  </header>
 
-  <div class="counter-grid">
-
-    <a class="card counter"
-       href="{{ url_for('stages.show_board', board_id=stats.assigned.board_id, assignee='me') if stats.assigned.board_id else '#' }}">
-      <span class="counter-number">{{ counters.assigned }}</span>
-      <span class="counter-label">Assigned to me</span>
-    </a>
-
-    <a class="card counter is-red"
-       href="{{ url_for('stages.show_board', board_id=stats.overdue.board_id, assignee='me', due='overdue') if stats.overdue.board_id else '#' }}">
-      <span class="counter-number">{{ counters.overdue }}</span>
-      <span class="counter-label">Overdue</span>
-    </a>
-
-    <a class="card counter is-amber"
-       href="{{ url_for('stages.show_board', board_id=stats.due_soon.board_id, assignee='me', due='week') if stats.due_soon.board_id else '#' }}">
-      <span class="counter-number">{{ counters.due_soon }}</span>
-      <span class="counter-label">Due in 7 days</span>
-    </a>
-
-    <a class="card counter is-red"
-       href="{{ url_for('stages.show_board', board_id=stats.blocked.board_id, assignee='me', status='blocked') if stats.blocked.board_id else '#' }}">
-      <span class="counter-number">{{ counters.blocked }}</span>
-      <span class="counter-label">Blocked</span>
-    </a>
-
-    <a class="card counter"
-       href="{{ url_for('stages.show_board', board_id=stats.stale.board_id, assignee='me', status='stale') if stats.stale.board_id else '#' }}">
-      <span class="counter-number">{{ counters.stale }}</span>
-      <span class="counter-label">Stale</span>
-    </a>
-
-  </div>
+  <section class="card stats" aria-label="My tasks">
+    {{ stat("Assigned to me", counters.assigned,
+            url_for('stages.show_board', board_id=stats.assigned.board_id, assignee='me') if stats.assigned.board_id else '#') }}
+    {{ stat("Overdue", counters.overdue,
+            url_for('stages.show_board', board_id=stats.overdue.board_id, assignee='me', due='overdue') if stats.overdue.board_id else '#', 'red') }}
+    {{ stat("Due in 7 days", counters.due_soon,
+            url_for('stages.show_board', board_id=stats.due_soon.board_id, assignee='me', due='week') if stats.due_soon.board_id else '#', 'amber') }}
+    {{ stat("Blocked", counters.blocked,
+            url_for('stages.show_board', board_id=stats.blocked.board_id, assignee='me', status='blocked') if stats.blocked.board_id else '#', 'red') }}
+    {{ stat("Stale", counters.stale,
+            url_for('stages.show_board', board_id=stats.stale.board_id, assignee='me', status='stale') if stats.stale.board_id else '#') }}
+  </section>
 
   <div class="dash-grid">
-    <div>
-      <h2>My boards</h2>
-
+    <section>
+      <div class="section-title">
+        <h2>My boards <span class="count">{{ boards | length }}</span></h2>
+        <a class="small" href="{{ url_for('boards.list_boards') }}">All boards</a>
+      </div>
       {% if boards %}
-        <div class="board-grid">
+        <div class="card">
           {% for board in boards %}
-            <a class="card board-card"
-               href="{{ url_for('stages.show_board', board_id=board.board_id) }}">
-              <span class="pill pill-role">{{ board.role | capitalize }}</span>
-              <h2>{{ board.name }}</h2>
-              <p class="muted">{{ board.description or "No description" }}</p>
-              <p class="board-card-meta">
-                {{ board.task_count }} task{{ "" if board.task_count == 1 else "s" }}
-              </p>
+            <a class="row-link board-card" href="{{ url_for('stages.show_board', board_id=board.board_id) }}">
+              <span class="board-glyph" aria-hidden="true"><i></i><i></i><i></i></span>
+              <span class="row-main">
+                <span class="row-title">{{ board.name }}</span>
+                <span class="row-sub" style="display:block">{{ board.description or "No description" }}</span>
+              </span>
+              <span class="row-meta">
+                <span class="pill pill-role">{{ board.role | capitalize }}</span>
+                <span>{{ board.task_count }} task{{ "" if board.task_count == 1 else "s" }}</span>
+                {{ icon('chevron-right', 'chev') }}
+              </span>
             </a>
           {% endfor %}
         </div>
       {% else %}
-        <section class="card empty-board">
+        <section class="card empty empty-board">
+          <span class="empty-icon">{{ icon('boards') }}</span>
           <h2>You have no boards yet</h2>
-          <p class="muted">
-            Create your first board from a template to start organising your team's work.
-          </p>
-          <a class="btn btn-primary" href="{{ url_for('boards.new_board') }}">New board</a>
+          <p>Create your first board from a template to start organising your team's work.</p>
+          <a class="btn btn-primary" href="{{ url_for('boards.new_board') }}">{{ icon('plus') }}New board</a>
         </section>
       {% endif %}
-    </div>
+    </section>
 
     <aside class="dash-side">
       <section class="card">
-        <h2>Pending invitations</h2>
-
+        <div class="card-head"><h2>Pending invitations</h2>
+          {% if invitations %}<a class="small" href="{{ url_for('boards.my_invitations') }}">View all invitations</a>{% endif %}
+        </div>
         {% if invitations %}
-          <ul class="dash-list">
+          <ul class="side-list">
             {% for invitation in invitations %}
               <li>
-                <strong>{{ invitation.board_name }}</strong>
-                <span class="muted">
-                  as {{ invitation.role }}, invited by {{ invitation.inviter_name }}
-                </span>
+                <span class="row-title">{{ invitation.board_name }}</span>
+                <span class="row-sub" style="display:block">as {{ invitation.role }}, invited by {{ invitation.inviter_name }}</span>
               </li>
             {% endfor %}
           </ul>
-          <a href="{{ url_for('boards.my_invitations') }}">View all invitations</a>
         {% else %}
-          <p class="muted">No pending invitations.</p>
+          <p class="muted small" style="padding: 14px 16px">No pending invitations.</p>
         {% endif %}
       </section>
 
       <section class="card">
-        <h2>Recent mentions</h2>
-
+        <div class="card-head"><h2>Recent mentions</h2></div>
         {% if mentions %}
-          <ul class="dash-list">
+          <ul class="side-list">
             {% for mention in mentions %}
               <li>{{ mention.text }}</li>
             {% endfor %}
           </ul>
         {% else %}
-          <p class="muted">Nobody has mentioned you yet.</p>
+          <p class="muted small" style="padding: 14px 16px">Nobody has mentioned you yet.</p>
         {% endif %}
       </section>
     </aside>

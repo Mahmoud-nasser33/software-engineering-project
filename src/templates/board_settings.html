@@ -1,167 +1,203 @@
 {% extends "base.html" %}
-{# Board Settings, Owner only (Design Document, Figure 4.3.6).
-   Member C: "Stages and WIP limits" (FR-08, FR-09). #}
+{% from "_macros.html" import icon %}
+{# Board Settings, Owner only: general (FR-04), stages and WIP limits (FR-08, FR-09), labels (FR-17). #}
 {% block title %}Settings · {{ board.name }} · Team Kanban{% endblock %}
 
 {% block content %}
   {% set active_tab = "settings" %}
   {% include "_board_header.html" %}
 
-  <div class="settings-grid">
-    {# FR-04 (Member B): General card: edit, archive, restore, delete #}
-    <section class="card general-card" aria-labelledby="general-title">
-      <h2 id="general-title">General</h2>
-      <form method="post" action="{{ url_for('boards.edit_board', board_id=board.board_id) }}">
-        <div>
-          <label for="board-name">Board name</label>
-          <input id="board-name" name="name" maxlength="60" required value="{{ board.name }}"
-                 {% if board.is_archived %}disabled{% endif %}>
+  <div class="settings settings-grid">
+    {# ---------------- General ---------------- #}
+    <section class="setting general-card" aria-labelledby="general-title">
+      <div class="setting-text">
+        <h2 id="general-title">General</h2>
+        <p>The name and description everyone on the board sees.</p>
+      </div>
+      <form class="card" method="post" action="{{ url_for('boards.edit_board', board_id=board.board_id) }}">
+        <div class="card-body stack">
+          <div>
+            <label for="board-name">Board name</label>
+            <input id="board-name" name="name" maxlength="60" required value="{{ board.name }}"
+                   {% if board.is_archived %}disabled{% endif %}>
+          </div>
+          <div>
+            <label for="board-description">Description</label>
+            <textarea id="board-description" name="description" rows="3"
+                      {% if board.is_archived %}disabled{% endif %}>{{ board.description or "" }}</textarea>
+          </div>
         </div>
-        <div>
-          <label for="board-description">Description</label>
-          <textarea id="board-description" name="description" rows="3"
-                    {% if board.is_archived %}disabled{% endif %}>{{ board.description or "" }}</textarea>
+        <div class="card-foot">
+          <button class="btn btn-primary" type="submit" {% if board.is_archived %}disabled{% endif %}>Save changes</button>
         </div>
-        <button class="btn btn-primary" type="submit" {% if board.is_archived %}disabled{% endif %}>Save changes</button>
       </form>
+    </section>
 
-      <div class="danger-zone">
-        {% if board.is_archived %}
-          <p class="muted">This board is archived and read-only. Nobody can change its tasks or stages.</p>
-          <form method="post" action="{{ url_for('boards.restore_board', board_id=board.board_id) }}">
-            <button class="btn btn-secondary" type="submit">Restore board</button>
+    {# ---------------- Stages and WIP limits ---------------- #}
+    <section class="setting stages-card" aria-labelledby="stages-title">
+      <div class="setting-text">
+        <h2 id="stages-title">Stages and WIP limits</h2>
+        <p>Use the arrows to reorder. The rightmost stage is the completion stage.
+          Leave the WIP limit empty for no limit.</p>
+      </div>
+      <div class="card">
+        <div class="stage-rows" role="table" aria-label="Stages">
+          <div class="stage-row stage-row-head" role="row">
+            <span role="columnheader">Order</span>
+            <span role="columnheader">Stage</span>
+            <span role="columnheader">WIP limit</span>
+            <span role="columnheader">Tasks</span>
+            <span role="columnheader"><span class="sr-only">Actions</span></span>
+          </div>
+
+          {% for row in rows %}
+            {% set stage = row.stage %}
+            {% set has_error = error_for == stage.stage_id %}
+            {% set form_id = "stage-form-" ~ stage.stage_id %}
+            <div class="stage-row{% if has_error %} has-error{% endif %}" role="row">
+              <span class="order-buttons" role="cell">
+                <form method="post" action="{{ url_for('stages.reorder_stage', board_id=board.board_id, stage_id=stage.stage_id) }}">
+                  <button class="icon-btn bordered" name="direction" value="up" {% if loop.first %}disabled{% endif %}
+                          aria-label="Move {{ stage.name }} left">&larr;</button>
+                  <button class="icon-btn bordered" name="direction" value="down" {% if loop.last %}disabled{% endif %}
+                          aria-label="Move {{ stage.name }} right">&rarr;</button>
+                </form>
+              </span>
+              <span role="cell" class="stage-name-cell">
+                <form id="{{ form_id }}" method="post"
+                      action="{{ url_for('stages.update_stage', board_id=board.board_id, stage_id=stage.stage_id) }}"></form>
+                <input form="{{ form_id }}" name="name" maxlength="40" required aria-label="Name of stage {{ loop.index }}"
+                       value="{{ form.get('name') if has_error else stage.name }}"
+                       {% if has_error %}class="field-error"{% endif %}>
+                {% if loop.last %}<span class="pill pill-done">{{ icon('check', 'icon-sm') }}Completion</span>{% endif %}
+              </span>
+              <span role="cell">
+                <input form="{{ form_id }}" name="wip_limit" inputmode="numeric" pattern="[0-9]*" placeholder="none"
+                       aria-label="WIP limit of {{ stage.name }}"
+                       value="{{ form.get('wip_limit', '') if has_error else (stage.wip_limit or '') }}">
+              </span>
+              <span role="cell" class="task-count{% if stage.wip_limit and row.count > stage.wip_limit %} over{% endif %}">
+                {{ row.count }}
+              </span>
+              <span role="cell" class="row-actions">
+                <button form="{{ form_id }}" class="btn btn-sm btn-secondary">Save</button>
+                <form method="post" action="{{ url_for('stages.delete_stage', board_id=board.board_id, stage_id=stage.stage_id) }}"
+                      data-confirm="Delete the stage “{{ stage.name }}”?" onsubmit="return confirm(this.dataset.confirm);">
+                  {% if row.count %}
+                    <button class="btn btn-sm btn-danger" disabled title="Move its {{ row.count }} task{{ 's' if row.count != 1 }} out first">Delete</button>
+                  {% elif rows | length == 1 %}
+                    <button class="btn btn-sm btn-danger" disabled title="A board must keep at least one stage">Delete</button>
+                  {% else %}
+                    <button class="btn btn-sm btn-danger">Delete</button>
+                  {% endif %}
+                </form>
+              </span>
+            </div>
+            {% if has_error %}<p class="error-text row-error" role="alert">{{ error }}</p>{% endif %}
+          {% else %}
+            <p class="muted empty-stages">No stages yet. Add the first one below.</p>
+          {% endfor %}
+        </div>
+
+        <div class="card-foot" style="display: block">
+          <form class="add-stage" method="post" action="{{ url_for('stages.add_stage', board_id=board.board_id) }}">
+            <div>
+              <label for="new-stage-name">New stage</label>
+              <input id="new-stage-name" name="name" maxlength="40" required placeholder="e.g. Review"
+                     value="{{ form.get('name', '') if error_for == 'new' else '' }}"
+                     {% if error_for == 'new' %}class="field-error"{% endif %}>
+            </div>
+            <div>
+              <label for="new-stage-limit">WIP limit</label>
+              <input id="new-stage-limit" name="wip_limit" inputmode="numeric" pattern="[0-9]*" placeholder="none"
+                     value="{{ form.get('wip_limit', '') if error_for == 'new' else '' }}">
+            </div>
+            <button class="btn btn-primary">{{ icon('plus') }}Add stage</button>
           </form>
+          {% if error_for == 'new' %}<p class="error-text" role="alert">{{ error }}</p>{% endif %}
+        </div>
+      </div>
+    </section>
+
+    {# ---------------- FR-17 Labels ---------------- #}
+    <section class="setting" id="labels" aria-labelledby="labels-title">
+      <div class="setting-text">
+        <h2 id="labels-title">Labels</h2>
+        <p>Deleting a label removes it from every task that has it.</p>
+      </div>
+      <div class="card">
+        {% if labels %}
+          <ul class="label-admin">
+            {% for label in labels %}
+              <li>
+                <form method="post" action="{{ url_for('stages.update_board_label', board_id=board.board_id, label_id=label.label_id) }}">
+                  <input type="color" name="colour" value="{{ label.colour }}" aria-label="Label colour">
+                  <input type="text" name="name" value="{{ label.name }}" maxlength="30" required aria-label="Label name">
+                  <button type="submit" class="btn btn-sm" {% if board.is_archived %}disabled{% endif %}>Save</button>
+                </form>
+                <form method="post" action="{{ url_for('stages.delete_board_label', board_id=board.board_id, label_id=label.label_id) }}"
+                      onsubmit="return confirm('Delete this label? It is removed from every task that has it.');">
+                  <button type="submit" class="btn btn-sm btn-danger" {% if board.is_archived %}disabled{% endif %}>Delete</button>
+                </form>
+              </li>
+            {% endfor %}
+          </ul>
         {% else %}
-          <p class="muted">Archiving makes the board read-only. Nothing is deleted and you can restore it later.</p>
-          <form method="post" action="{{ url_for('boards.archive_board', board_id=board.board_id) }}">
-            <button class="btn btn-secondary" type="submit">Archive board</button>
+          <p class="muted" style="padding: 16px 20px">No labels yet.</p>
+        {% endif %}
+        {% if not board.is_archived %}
+          <form class="card-foot row" style="justify-content: flex-start" method="post"
+                action="{{ url_for('stages.create_board_label', board_id=board.board_id) }}">
+            <div>
+              <label for="label-colour">Colour</label>
+              <input id="label-colour" type="color" name="colour" value="#2F55D4">
+            </div>
+            <div class="grow">
+              <label for="label-name">New label name</label>
+              <input id="label-name" type="text" name="name" maxlength="30" required>
+            </div>
+            <button type="submit" class="btn btn-primary">Add label</button>
           </form>
         {% endif %}
-
-        <form method="post" action="{{ url_for('boards.delete_board', board_id=board.board_id) }}" class="delete-form">
-          <p class="muted">Deleting removes the board with all its stages, tasks and history. This cannot be undone.</p>
-          <label for="confirm-name">Type <b>{{ board.name }}</b> to confirm</label>
-          <input id="confirm-name" name="confirm_name" autocomplete="off" required>
-          <button class="btn btn-danger" type="submit">Delete board</button>
-        </form>
       </div>
     </section>
 
-    <section class="card stages-card" aria-labelledby="stages-title">
-      <h2 id="stages-title">Stages and WIP limits</h2>
-      <p class="muted">Use the arrows to reorder. The rightmost stage is the completion stage.
-        Leave the WIP limit empty for no limit.</p>
-
-      <div class="stage-rows" role="table" aria-label="Stages">
-        <div class="stage-row stage-row-head" role="row">
-          <span role="columnheader">Order</span>
-          <span role="columnheader">Stage</span>
-          <span role="columnheader">WIP limit</span>
-          <span role="columnheader">Tasks</span>
-          <span role="columnheader"><span class="sr-only">Actions</span></span>
-        </div>
-
-        {% for row in rows %}
-          {% set stage = row.stage %}
-          {% set has_error = error_for == stage.stage_id %}
-          {% set form_id = "stage-form-" ~ stage.stage_id %}
-          <div class="stage-row{% if has_error %} has-error{% endif %}" role="row">
-            <span class="order-buttons" role="cell">
-              <form method="post" action="{{ url_for('stages.reorder_stage', board_id=board.board_id, stage_id=stage.stage_id) }}">
-                <button class="icon-btn" name="direction" value="up" {% if loop.first %}disabled{% endif %}
-                        aria-label="Move {{ stage.name }} left">&larr;</button>
-                <button class="icon-btn" name="direction" value="down" {% if loop.last %}disabled{% endif %}
-                        aria-label="Move {{ stage.name }} right">&rarr;</button>
-              </form>
-            </span>
-            <span role="cell" class="stage-name-cell">
-              <form id="{{ form_id }}" method="post"
-                    action="{{ url_for('stages.update_stage', board_id=board.board_id, stage_id=stage.stage_id) }}"></form>
-              <input form="{{ form_id }}" name="name" maxlength="40" required aria-label="Name of stage {{ loop.index }}"
-                     value="{{ form.get('name') if has_error else stage.name }}"
-                     {% if has_error %}class="field-error"{% endif %}>
-              {% if loop.last %}<span class="pill pill-done">✓ Completion</span>{% endif %}
-            </span>
-            <span role="cell">
-              <input form="{{ form_id }}" name="wip_limit" inputmode="numeric" pattern="[0-9]*" placeholder="none"
-                     aria-label="WIP limit of {{ stage.name }}"
-                     value="{{ form.get('wip_limit', '') if has_error else (stage.wip_limit or '') }}">
-            </span>
-            <span role="cell" class="task-count{% if stage.wip_limit and row.count > stage.wip_limit %} over{% endif %}">
-              {{ row.count }}
-            </span>
-            <span role="cell" class="row-actions">
-              <button form="{{ form_id }}" class="btn btn-secondary">Save</button>
-              <form method="post" action="{{ url_for('stages.delete_stage', board_id=board.board_id, stage_id=stage.stage_id) }}"
-                    data-confirm="Delete the stage “{{ stage.name }}”?" onsubmit="return confirm(this.dataset.confirm);">
-                {% if row.count %}
-                  <button class="btn btn-danger" disabled title="Move its {{ row.count }} task{{ 's' if row.count != 1 }} out first">Delete</button>
-                {% elif rows | length == 1 %}
-                  <button class="btn btn-danger" disabled title="A board must keep at least one stage">Delete</button>
-                {% else %}
-                  <button class="btn btn-danger">Delete</button>
-                {% endif %}
-              </form>
-            </span>
-          </div>
-          {% if has_error %}<p class="error-text row-error" role="alert">{{ error }}</p>{% endif %}
-        {% else %}
-          <p class="muted empty-stages">No stages yet. Add the first one below.</p>
-        {% endfor %}
+    {# ---------------- Archive / delete ---------------- #}
+    <section class="setting" aria-labelledby="danger-title">
+      <div class="setting-text">
+        <h2 id="danger-title">Danger zone</h2>
+        <p>Archiving can be undone. Deleting cannot.</p>
       </div>
-
-      <form class="add-stage" method="post" action="{{ url_for('stages.add_stage', board_id=board.board_id) }}">
-        <div>
-          <label for="new-stage-name">New stage</label>
-          <input id="new-stage-name" name="name" maxlength="40" required placeholder="e.g. Review"
-                 value="{{ form.get('name', '') if error_for == 'new' else '' }}"
-                 {% if error_for == 'new' %}class="field-error"{% endif %}>
+      <div class="card danger-card danger-zone">
+        <div class="danger-row">
+          {% if board.is_archived %}
+            <div><b>Restore board</b>
+              <p>This board is archived and read-only. Nobody can change its tasks or stages.</p></div>
+            <form method="post" action="{{ url_for('boards.restore_board', board_id=board.board_id) }}">
+              <button class="btn btn-secondary" type="submit">Restore board</button>
+            </form>
+          {% else %}
+            <div><b>Archive board</b>
+              <p>Archiving makes the board read-only. Nothing is deleted and you can restore it later.</p></div>
+            <form method="post" action="{{ url_for('boards.archive_board', board_id=board.board_id) }}">
+              <button class="btn btn-secondary" type="submit">{{ icon('archive') }}Archive board</button>
+            </form>
+          {% endif %}
         </div>
-        <div>
-          <label for="new-stage-limit">WIP limit</label>
-          <input id="new-stage-limit" name="wip_limit" inputmode="numeric" pattern="[0-9]*" placeholder="none"
-                 value="{{ form.get('wip_limit', '') if error_for == 'new' else '' }}">
+        <div class="danger-row">
+          <form method="post" action="{{ url_for('boards.delete_board', board_id=board.board_id) }}" class="delete-form">
+            <div><b>Delete board</b>
+              <p>Deleting removes the board with all its stages, tasks and history. This cannot be undone.</p></div>
+            <div class="row">
+              <div class="grow">
+                <label for="confirm-name">Type <b>{{ board.name }}</b> to confirm</label>
+                <input id="confirm-name" name="confirm_name" autocomplete="off" required>
+              </div>
+              <button class="btn btn-danger-solid" type="submit">Delete board</button>
+            </div>
+          </form>
         </div>
-        <button class="btn btn-primary">+ Add stage</button>
-      </form>
-      {% if error_for == 'new' %}<p class="error-text" role="alert">{{ error }}</p>{% endif %}
+      </div>
     </section>
-
-    {# TODO (D): "Card aging" card: stale threshold, 2 to 30 days (FR-14) #}
-    {# TODO (B): "Danger zone" card: archive / delete board (FR-04) #}
   </div>
-  {# ---------- FR-17 Labels (Member D) ---------- #}
-  <section class="card" id="labels">
-    <h2>Labels</h2>
-    {% if labels %}
-      <ul class="label-admin">
-        {% for label in labels %}
-          <li>
-            <form method="post" action="{{ url_for('stages.update_board_label', board_id=board.board_id, label_id=label.label_id) }}">
-              <input type="text" name="name" value="{{ label.name }}" maxlength="30" required aria-label="Label name">
-              <input type="color" name="colour" value="{{ label.colour }}" aria-label="Label colour">
-              <button type="submit" class="btn" {% if board.is_archived %}disabled{% endif %}>Save</button>
-            </form>
-            <form method="post" action="{{ url_for('stages.delete_board_label', board_id=board.board_id, label_id=label.label_id) }}"
-                  onsubmit="return confirm('Delete this label? It is removed from every task that has it.');">
-              <button type="submit" class="btn btn-danger" {% if board.is_archived %}disabled{% endif %}>Delete</button>
-            </form>
-          </li>
-        {% endfor %}
-      </ul>
-    {% else %}
-      <p class="muted">No labels yet.</p>
-    {% endif %}
-    {% if not board.is_archived %}
-      <form method="post" action="{{ url_for('stages.create_board_label', board_id=board.board_id) }}">
-        <label>New label name
-          <input type="text" name="name" maxlength="30" required>
-        </label>
-        <label>Colour
-          <input type="color" name="colour" value="#1E88E5">
-        </label>
-        <button type="submit" class="btn btn-primary">Add label</button>
-      </form>
-    {% endif %}
-  </section>
-  {% endblock %}
+{% endblock %}

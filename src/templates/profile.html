@@ -1,66 +1,80 @@
 {% extends "base.html" %}
+{% from "_macros.html" import avatar %}
 {% block title %}Profile · Team Kanban{% endblock %}
 {% block content %}
-  <div class="profile-grid">
-
-    <section class="card">
+  <header class="page-head">
+    <div class="page-head-text">
       <h1>Your profile</h1>
-      <div class="profile-head">
-        {% if user.avatar %}
-          <img class="profile-avatar" src="{{ url_for('static', filename='avatars/' ~ user.avatar) }}" alt="Your picture">
-        {% else %}
-          <span class="profile-avatar profile-initial">{{ user.name[:1]|upper }}</span>
-        {% endif %}
-        <p class="muted">{{ user.email }}<br>The email cannot be changed.</p>
+      <p>How other members see you on their boards.</p>
+    </div>
+  </header>
+
+  <div class="settings">
+    <section class="setting">
+      <div class="setting-text">
+        <h2>Details</h2>
+        <p>Your name appears on cards, comments and the activity log.</p>
       </div>
-
-      <form method="post" enctype="multipart/form-data" novalidate>
-        <input type="hidden" name="form" value="details">
-        <div>
-          <label for="name">Full name</label>
-          <input id="name" name="name" value="{{ user.name }}"
-                 class="{% if errors.get('name') %}field-error{% endif %}">
-          {% if errors.get('name') %}<p class="error-text">{{ errors['name'] }}</p>{% endif %}
+      <form class="card" method="post" enctype="multipart/form-data" novalidate>
+        <div class="card-body stack">
+          <input type="hidden" name="form" value="details">
+          <div class="profile-head">
+            {{ avatar(user.name, user.avatar, 'lg') }}
+            <div>
+              <div class="row-title">{{ user.email }}</div>
+              <p class="row-sub">The email cannot be changed.</p>
+            </div>
+          </div>
+          <div>
+            <label for="name">Full name</label>
+            <input id="name" name="name" value="{{ user.name }}"
+                   class="{% if errors.get('name') %}field-error{% endif %}">
+            {% if errors.get('name') %}<p class="error-text">{{ errors['name'] }}</p>{% endif %}
+          </div>
+          <div>
+            <label for="avatar">Picture (PNG or JPG, up to 2 MB)</label>
+            <input id="avatar" name="avatar" type="file" accept=".png,.jpg,.jpeg"
+                   class="{% if errors.get('avatar') %}field-error{% endif %}">
+            {% if errors.get('avatar') %}<p class="error-text">{{ errors['avatar'] }}</p>{% endif %}
+          </div>
         </div>
-        <div>
-          <label for="avatar">Picture (PNG or JPG, up to 2 MB)</label>
-          <input id="avatar" name="avatar" type="file" accept=".png,.jpg,.jpeg"
-                 class="{% if errors.get('avatar') %}field-error{% endif %}">
-          {% if errors.get('avatar') %}<p class="error-text">{{ errors['avatar'] }}</p>{% endif %}
-        </div>
-        <button class="btn btn-primary" type="submit">Save changes</button>
+        <div class="card-foot"><button class="btn btn-primary" type="submit">Save changes</button></div>
       </form>
     </section>
 
-    <section class="card">
-      <h2>Change password</h2>
-      <form method="post" novalidate>
-        <input type="hidden" name="form" value="password">
-        <div>
-          <label for="current_password">Current password</label>
-          <input id="current_password" name="current_password" type="password" autocomplete="current-password"
-                 class="{% if errors.get('current_password') %}field-error{% endif %}">
-          {% if errors.get('current_password') %}<p class="error-text">{{ errors['current_password'] }}</p>{% endif %}
+    <section class="setting">
+      <div class="setting-text">
+        <h2>Change password</h2>
+        <p>You stay logged in after changing it.</p>
+      </div>
+      <form class="card" method="post" novalidate>
+        <div class="card-body stack">
+          <input type="hidden" name="form" value="password">
+          <div>
+            <label for="current_password">Current password</label>
+            <input id="current_password" name="current_password" type="password" autocomplete="current-password"
+                   class="{% if errors.get('current_password') %}field-error{% endif %}">
+            {% if errors.get('current_password') %}<p class="error-text">{{ errors['current_password'] }}</p>{% endif %}
+          </div>
+          <div>
+            <label for="new_password">New password</label>
+            <input id="new_password" name="new_password" type="password" autocomplete="new-password"
+                   class="{% if errors.get('new_password') %}field-error{% endif %}">
+            {% if errors.get('new_password') %}
+              <p class="error-text">{{ errors['new_password'] }}</p>
+            {% else %}
+              <p class="hint">At least 8 characters.</p>
+            {% endif %}
+          </div>
+          <div>
+            <label for="confirm">Confirm new password</label>
+            <input id="confirm" name="confirm" type="password" autocomplete="new-password"
+                   class="{% if errors.get('confirm') %}field-error{% endif %}">
+            {% if errors.get('confirm') %}<p class="error-text">{{ errors['confirm'] }}</p>{% endif %}
+          </div>
         </div>
-        <div>
-          <label for="new_password">New password</label>
-          <input id="new_password" name="new_password" type="password" autocomplete="new-password"
-                 class="{% if errors.get('new_password') %}field-error{% endif %}">
-          {% if errors.get('new_password') %}
-            <p class="error-text">{{ errors['new_password'] }}</p>
-          {% else %}
-            <p class="hint">At least 8 characters.</p>
-          {% endif %}
-        </div>
-        <div>
-          <label for="confirm">Confirm new password</label>
-          <input id="confirm" name="confirm" type="password" autocomplete="new-password"
-                 class="{% if errors.get('confirm') %}field-error{% endif %}">
-          {% if errors.get('confirm') %}<p class="error-text">{{ errors['confirm'] }}</p>{% endif %}
-        </div>
-        <button class="btn btn-primary" type="submit">Change password</button>
+        <div class="card-foot"><button class="btn btn-primary" type="submit">Change password</button></div>
       </form>
     </section>
-
   </div>
 {% endblock %}

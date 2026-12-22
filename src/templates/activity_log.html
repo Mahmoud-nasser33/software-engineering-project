@@ -1,5 +1,6 @@
 {% extends "base.html" %}
-{# Activity log (Design Document, Board header tab). Member B: FR-19. Read-only for everyone. #}
+{% from "_macros.html" import icon, avatar %}
+{# Activity log (FR-19). Read-only for everyone. #}
 {% block title %}Activity log · {{ board.name }} · Team Kanban{% endblock %}
 
 {% block content %}
@@ -27,25 +28,27 @@
         </select>
       </div>
       <button class="btn btn-secondary" type="submit">Filter</button>
-      {% if filtered %}<a href="{{ url_for('boards.activity_log', board_id=board.board_id) }}">Clear</a>{% endif %}
+      {% if filtered %}<a class="btn btn-ghost" href="{{ url_for('boards.activity_log', board_id=board.board_id) }}">Clear</a>{% endif %}
     </form>
 
     {% if not entries %}
-      <p class="muted log-empty">
-        {% if filtered %}No entries match these filters.{% else %}Nothing has happened on this board yet.{% endif %}
-      </p>
+      <div class="empty log-empty">
+        <span class="empty-icon">{{ icon('activity') }}</span>
+        <p>{% if filtered %}No entries match these filters.{% else %}Nothing has happened on this board yet.{% endif %}</p>
+      </div>
     {% else %}
       <ol class="log-list" aria-label="Activity, newest first">
         {% for entry in entries %}
           <li class="log-entry">
-            <span class="log-action pill pill-muted">{{ entry.action_type | replace("_", " ") | capitalize }}</span>
-            <span class="log-text"><b>{{ entry.user_name }}</b> · {{ entry.details }}</span>
+            {{ avatar(entry.user_name) }}
+            <div class="log-text"><b>{{ entry.user_name }}</b> · {{ entry.details }}<span class="log-action">{{ entry.action_type | replace("_", " ") | capitalize }}</span>
+            </div>
             <time class="log-time" datetime="{{ entry.timestamp }}">{{ entry.timestamp }} UTC</time>
           </li>
         {% endfor %}
       </ol>
       {% if has_more %}
-        <p class="log-more">
+        <p class="log-more" style="border-top: 1px solid var(--line)">
           <a class="btn btn-secondary"
              href="{{ url_for('boards.activity_log', board_id=board.board_id, user=user_filter, action=action_filter, limit=next_limit) }}">Load more</a>
         </p>

@@ -1,25 +1,30 @@
 {% extends "base.html" %}
 {% block title %}Log in · Team Kanban{% endblock %}
 {% block content %}
-  <section class="card auth-card">
-    <h1>Log in</h1>
-    <p class="muted">Welcome back to your boards.</p>
+  <div class="auth">
+    <section class="card auth-card">
+      <div class="card-body">
+        <h1>Log in</h1>
+        <p class="lead">Welcome back to your boards.</p>
 
-    {% if error %}<div class="alert alert-error">{{ error }}</div>{% endif %}
+        <form method="post" novalidate>
+          {% if error %}<div class="alert alert-error" style="margin: 0">{{ error }}</div>{% endif %}
+          <div>
+            <label for="email">Email</label>
+            <input id="email" name="email" type="email" value="{{ email }}" autocomplete="email" autofocus>
+          </div>
+          <div>
+            <div class="label-row">
+              <label for="password">Password</label>
+              <a class="hint" style="margin: 0" href="{{ url_for('auth.reset_request') }}">Forgot password?</a>
+            </div>
+            <input id="password" name="password" type="password" autocomplete="current-password">
+          </div>
+          <button class="btn btn-primary btn-block" type="submit">Log in</button>
+        </form>
 
-    <form method="post" novalidate>
-      <div>
-        <label for="email">Email</label>
-        <input id="email" name="email" type="email" value="{{ email }}" autocomplete="email">
+        <p class="auth-switch">New to Team Kanban? <a href="{{ url_for('auth.register') }}">Create an account</a></p>
       </div>
-      <div>
-        <label for="password">Password</label>
-        <input id="password" name="password" type="password" autocomplete="current-password">
-      </div>
-            <p class="hint"><a href="{{ url_for('auth.reset_request') }}">Forgot password?</a></p>
-      <button class="btn btn-primary" type="submit">Log in</button>
-    </form>
-
-    <p class="auth-switch muted">New to Team Kanban? <a href="{{ url_for('auth.register') }}">Create an account</a></p>
-  </section>
+    </section>
+  </div>
 {% endblock %}

@@ -1,46 +1,32 @@
 {% extends "base.html" %}
 {% block title %}Create account · Team Kanban{% endblock %}
+{% macro field(name, label, type="text", autocomplete="", hint="") -%}
+  <div>
+    <label for="{{ name }}">{{ label }}</label>
+    <input id="{{ name }}" name="{{ name }}" type="{{ type }}" {% if type != 'password' %}value="{{ form.get(name, '') }}"{% endif %}
+           {% if autocomplete %}autocomplete="{{ autocomplete }}"{% endif %}
+           class="{% if errors.get(name) %}field-error{% endif %}">
+    {% if errors.get(name) %}<p class="error-text">{{ errors[name] }}</p>
+    {% elif hint %}<p class="hint">{{ hint }}</p>{% endif %}
+  </div>
+{%- endmacro %}
 {% block content %}
-  <section class="card auth-card">
-    <h1>Create an account</h1>
-    <p class="muted">It takes less than a minute.</p>
+  <div class="auth">
+    <section class="card auth-card">
+      <div class="card-body">
+        <h1>Create an account</h1>
+        <p class="lead">Set up your account to create boards or join your team's.</p>
 
-    <form method="post" novalidate>
-      <div>
-        <label for="name">Full name</label>
-        <input id="name" name="name" value="{{ form.get('name', '') }}" autocomplete="name"
-               class="{% if errors.get('name') %}field-error{% endif %}">
-        {% if errors.get('name') %}<p class="error-text">{{ errors['name'] }}</p>{% endif %}
+        <form method="post" novalidate>
+          {{ field("name", "Full name", autocomplete="name") }}
+          {{ field("email", "Email", "email", "email") }}
+          {{ field("password", "Password", "password", "new-password", "At least 8 characters.") }}
+          {{ field("confirm", "Confirm password", "password", "new-password") }}
+          <button class="btn btn-primary btn-block" type="submit">Create account</button>
+        </form>
+
+        <p class="auth-switch">Already have an account? <a href="{{ url_for('auth.login') }}">Log in</a></p>
       </div>
-
-      <div>
-        <label for="email">Email</label>
-        <input id="email" name="email" type="email" value="{{ form.get('email', '') }}" autocomplete="email"
-               class="{% if errors.get('email') %}field-error{% endif %}">
-        {% if errors.get('email') %}<p class="error-text">{{ errors['email'] }}</p>{% endif %}
-      </div>
-
-      <div>
-        <label for="password">Password</label>
-        <input id="password" name="password" type="password" autocomplete="new-password"
-               class="{% if errors.get('password') %}field-error{% endif %}">
-        {% if errors.get('password') %}
-          <p class="error-text">{{ errors['password'] }}</p>
-        {% else %}
-          <p class="hint">At least 8 characters.</p>
-        {% endif %}
-      </div>
-
-      <div>
-        <label for="confirm">Confirm password</label>
-        <input id="confirm" name="confirm" type="password" autocomplete="new-password"
-               class="{% if errors.get('confirm') %}field-error{% endif %}">
-        {% if errors.get('confirm') %}<p class="error-text">{{ errors['confirm'] }}</p>{% endif %}
-      </div>
-
-      <button class="btn btn-primary" type="submit">Create account</button>
-    </form>
-
-    <p class="auth-switch muted">Already have an account? <a href="{{ url_for('auth.login') }}">Log in</a></p>
-  </section>
+    </section>
+  </div>
 {% endblock %}

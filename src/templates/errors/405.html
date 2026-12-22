@@ -1,9 +1,10 @@
 {% extends "base.html" %}
 {% block title %}Not available · Team Kanban{% endblock %}
 {% block content %}
-  <section class="card">
+  <section class="error-page">
+    <p class="error-code">Error 405</p>
     <h1>This page cannot be opened that way</h1>
-    <p class="muted">Use the buttons in the app instead of typing this address.</p>
+    <p>Use the buttons in the app instead of typing this address.</p>
     <a class="btn btn-secondary" href="{{ url_for('dashboard.home') }}">Back to the dashboard</a>
   </section>
 {% endblock %}
