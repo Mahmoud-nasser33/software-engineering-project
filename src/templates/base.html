@@ -95,7 +95,7 @@
         <nav aria-label="Main">
           <a href="{{ url_for('help.faq') }}">FAQ</a>
           {% if ep != 'auth.login' %}<a href="{{ url_for('auth.login') }}">Log in</a>{% endif %}
-          {% if ep != 'auth.register' %}<a class="btn pill-light" href="{{ url_for('auth.register') }}">Create account</a>{% endif %}
+          {% if ep != 'auth.register' %}<a class="btn pill-dark" href="{{ url_for('auth.register') }}">Create account</a>{% endif %}
         </nav>
       </header>
       <main class="pub-page">
