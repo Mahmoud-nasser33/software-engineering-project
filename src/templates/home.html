@@ -1,86 +1,105 @@
 {% extends "base.html" %}
-{% from "_macros.html" import icon %}
+{% from "_macros.html" import icon, brand_mark %}
+{# Landing page for visitors who are not logged in. The board under the headline is a
+   demo that runs only in the browser (landing.js): no data is read or saved. #}
 {% block title %}Team Kanban · Boards with WIP limits for small teams{% endblock %}
-{% block public_content %}
-  <section class="hero">
-    <h1>Finish work before<br>you start more.</h1>
-    <p class="lead">Team Kanban gives small teams a board where every stage has a limit, every blocked task says why, and nothing goes stale without someone noticing.</p>
-    <div class="hero-actions">
-      <a class="btn pill-light lg" href="{{ url_for('auth.register') }}">Create account {{ icon('right') }}</a>
-      <a class="btn pill-ghost lg" href="{{ url_for('auth.login') }}">Log in</a>
+
+{% block public_page %}
+<div class="landing">
+  <header class="pub-nav">
+    <a class="brand" href="{{ url_for('dashboard.home') }}">{{ brand_mark() }}Team Kanban</a>
+    <nav aria-label="Main">
+      <a href="{{ url_for('help.faq') }}">FAQ</a>
+      <a href="{{ url_for('auth.login') }}">Log in</a>
+      <a class="btn pill-dark" href="{{ url_for('auth.register') }}">Create account</a>
+    </nav>
+  </header>
+
+  <section class="ld-hero">
+    <h1 class="ld-h">Finish work before<br>you start more.</h1>
+    <p class="ld-lead">Team Kanban gives small teams a board where every stage has a limit, every blocked task says why, and nothing goes stale without someone noticing.</p>
+    <div class="ld-cta">
+      <a class="btn pill-dark lg" href="{{ url_for('auth.register') }}">Create account {{ icon('right') }}</a>
+      <a class="btn pill-soft lg" href="{{ url_for('auth.login') }}">Log in</a>
     </div>
   </section>
 
-  <section class="showcase" aria-label="A board in Team Kanban">
-    <div class="window" inert>
-      <div class="window-bar"><i></i><i></i><i></i><span>Product launch</span></div>
-      <div class="window-body">{% include "_landing_board.html" %}</div>
+  <section class="ld-demo" aria-label="Try the WIP limit">
+    <div class="ld-demo-head">
+      <p class="ld-react" aria-live="polite"><span class="swap" data-react-a>Doing is full.</span> <em class="swap" data-react-b>Try to add one more.</em></p>
+      <p class="ld-hint"><kbd>Drag</kbd> the outlined card into Doing.</p>
+    </div>
+
+    <div class="ld-board" data-demo-board>
+      <section class="ld-lane" data-name="To do" data-limit="0">
+        <header class="ld-lane-head"><h2>To do</h2><span class="wip" data-wip></span></header>
+        <div class="slots open"><i></i></div>
+        <span class="ld-tag">Try it</span>
+        <article class="card try" draggable="true"><div class="card-top"><span class="label c-pink">Design</span></div>
+          <span class="card-title">Redesign the pricing page</span>
+          <div class="card-meta"><span class="prio prio-high">{{ icon('high') }}High</span><span class="av sa">SA</span></div></article>
+        <article class="card" draggable="true"><div class="card-top"><span class="label c-slate">Research</span></div>
+          <span class="card-title">Collect customer quotes</span>
+          <div class="card-meta"><span class="prio prio-low">{{ icon('low') }}Low</span><span class="av ra">RA</span></div></article>
+      </section>
+
+      <section class="ld-lane" data-name="Doing" data-limit="3">
+        <header class="ld-lane-head"><h2>Doing</h2><span class="wip" data-wip></span></header>
+        <div class="slots" data-slots><i></i><i></i><i></i></div>
+        <article class="card" draggable="true"><div class="card-top"><span class="label c-rust">Bug</span></div>
+          <span class="card-title">Fix the login redirect loop</span>
+          <div class="card-meta"><span class="red">{{ icon('hour') }}Overdue</span><span class="av">AM</span></div></article>
+        <article class="card" draggable="true"><div class="card-top"><span class="label c-blue">Backend</span></div>
+          <span class="card-title">Board export to CSV</span>
+          <div class="card-meta"><span>{{ icon('tasks') }}6/6</span><span class="green">Ready</span><span class="av mo">MO</span></div></article>
+        <article class="card" draggable="true"><div class="card-top"><span class="label c-olive">Docs</span></div>
+          <span class="card-title">Write release notes</span>
+          <div class="card-meta"><span class="prio prio-medium">{{ icon('med') }}Medium</span><span class="av">AM</span></div></article>
+      </section>
+
+      <section class="ld-lane" data-name="Done" data-limit="0">
+        <header class="ld-lane-head"><h2>Done</h2><span class="wip" data-wip></span></header>
+        <div class="slots done"><i></i></div>
+        <article class="card done" draggable="true"><div class="card-top"><span class="label c-blue">Backend</span></div>
+          <span class="card-title">Set up staging</span>
+          <div class="card-meta"><span class="green">{{ icon('check') }}Done Jan 5</span><span class="av mo">MO</span></div></article>
+      </section>
     </div>
   </section>
 
-  <section class="tour" aria-labelledby="tour-title">
-    <h2 id="tour-title" class="tour-title">A board that pushes back when work piles up.</h2>
-
-    <div class="tour-row">
-      <div class="tour-text">
-        <span class="tour-num">01</span>
-        <h3>WIP limits you can see</h3>
-        <p>Each stage shows a slot for every task it may hold. When the slots run out the stage turns red, and the server refuses one more, even if two people drag at the same moment.</p>
-      </div>
-      <div class="tour-ui" inert>
-        <section class="stage is-full">
-          <header class="stage-head">
-            <div class="stage-title"><h2>In Progress</h2><span class="wip">3/3</span></div>
-            <div class="slots"><i></i><i></i><i></i></div>
-          </header>
-          <p class="full-note">{{ icon('ban') }}WIP limit reached. Move a task out to add one.</p>
-          <div class="cards">
-            <article class="card"><div class="card-top"><span class="label c-rust">Bug</span></div>
-              <span class="card-title">Fix the login redirect loop</span>
-              <div class="card-meta"><span class="prio prio-high">{{ icon('high') }}High</span><span class="red">{{ icon('hour') }}Jan 3 · Overdue</span><span class="av">AM</span></div></article>
-            <article class="card"><div class="card-top"><span class="label c-blue">Backend</span></div>
-              <span class="card-title">Board export to CSV</span>
-              <div class="card-meta"><span class="prio prio-medium">{{ icon('med') }}Medium</span><span>{{ icon('tasks') }}4/6</span><span class="av mo">MO</span></div></article>
-          </div>
-        </section>
-      </div>
+  <section class="ld-anatomy">
+    <div>
+      <h2>Every card says <em>what's in its way.</em></h2>
+      <p>A card can't be marked Blocked without a reason, and it can't reach the completion stage while the task it waits for is still open. The board answers the question before anyone has to ask it.</p>
     </div>
-
-    <div class="tour-row flip">
-      <div class="tour-text">
-        <span class="tour-num">02</span>
-        <h3>Blocked work says why</h3>
-        <p>A task can only be marked Blocked with a reason, and it stays out of the completion stage until the tasks it waits for are done. Nobody has to ask in chat what is holding it up.</p>
-      </div>
-      <div class="tour-ui" inert>
-        <div class="cards">
-          <article class="card blocked"><div class="card-top"><span class="label c-slate">Research</span></div>
-            <span class="card-title">Plan the beta feedback survey</span>
-            <p class="note-line red">{{ icon('ban') }}<span>Blocked · waiting on legal to approve the consent text</span></p>
-            <div class="card-meta"><span class="prio prio-low">{{ icon('low') }}Low</span><span class="av ra">RA</span></div></article>
-          <article class="card"><div class="card-top"><span class="label c-blue">Backend</span></div>
-            <span class="card-title">Add rate limiting to the export endpoint</span>
-            <p class="note-line muted">{{ icon('hour') }}<span>Waits for: Fix the login redirect loop</span></p>
-            <div class="card-meta"><span class="prio prio-medium">{{ icon('med') }}Medium</span><span class="av mo">MO</span></div></article>
-        </div>
-      </div>
-    </div>
-
-    <div class="tour-row">
-      <div class="tour-text">
-        <span class="tour-num">03</span>
-        <h3>Three roles, nothing in between</h3>
-        <p>The Board Owner shapes stages and limits, Team Members create and move tasks, Viewers read along. Invite by email; the invitation waits on the dashboard for seven days.</p>
-      </div>
-      <div class="tour-ui" inert>
-        <ul class="panel list">
-          <li><span class="av lg">AM</span><div class="grow"><p class="strong">Amar</p><p class="small muted">Shapes stages and WIP limits</p></div><span class="badge accent">Owner</span></li>
-          <li><span class="av lg sa">SA</span><div class="grow"><p class="strong">Sara</p><p class="small muted">Creates and moves tasks</p></div><span class="badge">Team Member</span></li>
-          <li><span class="av lg mo">MO</span><div class="grow"><p class="strong">Mostafa</p><p class="small muted">Creates and moves tasks</p></div><span class="badge">Team Member</span></li>
-          <li><span class="av lg ra">RA</span><div class="grow"><p class="strong">Rana</p><p class="small muted">Reads the board</p></div><span class="badge">Viewer</span></li>
-        </ul>
-      </div>
+    <div class="ld-big">
+      <svg class="lines" viewBox="0 0 700 420" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M150 62 C 230 62, 250 120, 300 150"/>
+        <path d="M560 70 C 500 80, 480 150, 455 190"/>
+        <path d="M140 330 C 220 330, 250 270, 290 245"/>
+        <path d="M570 350 C 510 340, 490 290, 470 262"/>
+      </svg>
+      <span class="ld-note" style="left: 0; top: 30px"><b>the reason</b>Required. No reason, no Blocked.</span>
+      <span class="ld-note" style="right: 0; top: 30px; text-align: right"><b>the wait</b>Can't be finished until this one is.</span>
+      <span class="ld-note" style="left: 0; bottom: 40px"><b>the owner</b>One name, so it's clear who unblocks it.</span>
+      <span class="ld-note" style="right: 0; bottom: 40px; text-align: right"><b>the age</b>Left untouched too long? It turns stale.</span>
+      <article class="card blocked"><div class="card-top"><span class="label c-blue">Backend</span></div>
+        <span class="card-title">Add rate limiting to the export endpoint</span>
+        <p class="note-line red">{{ icon('ban') }}<span>Blocked · waiting for the API key</span></p>
+        <p class="note-line muted">{{ icon('hour') }}<span>Waits for: Fix the login redirect loop</span></p>
+        <div class="card-meta"><span class="prio prio-medium">{{ icon('med') }}Medium</span><span>{{ icon('clock') }}9 days</span><span class="av mo">MO</span></div></article>
     </div>
   </section>
-  <footer class="pub-foot">Team Kanban · <a href="{{ url_for('help.faq') }}">FAQ</a></footer>
+
+  <footer class="ld-foot">
+    <span>Team Kanban</span>
+    <span><a href="{{ url_for('help.faq') }}">FAQ</a> · <a href="{{ url_for('auth.login') }}">Log in</a> · <a href="{{ url_for('auth.register') }}">Create account</a></span>
+  </footer>
+
+  <div class="ld-say" data-say hidden>{{ icon('ban') }}<span></span></div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+  <script src="{{ url_for('static', filename='js/landing.js') }}" defer></script>
 {% endblock %}
