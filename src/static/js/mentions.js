@@ -1,7 +1,8 @@
-/* FR-16: type "@" in a comment box to pick a board member. */
-(function () {
+/* FR-16: type "@" in a comment box to pick a board member.
+   Runs for the page, and again for each task opened in a window (task_window.js). */
+window.initMentions = function (root) {
   "use strict";
-  var boxes = document.querySelectorAll("textarea[data-mention-url]");
+  var boxes = root.querySelectorAll("textarea[data-mention-url]");
   boxes.forEach(function (box) {
     var members = null;
     var list = document.createElement("ul");
@@ -55,4 +56,5 @@
     });
     box.addEventListener("blur", function () { setTimeout(function () { list.hidden = true; }, 150); });
   });
-})();
+};
+window.initMentions(document);
