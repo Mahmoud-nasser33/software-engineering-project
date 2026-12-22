@@ -178,7 +178,7 @@ select.input { appearance: none; padding-right: 32px; background: var(--surface)
 .chip:hover { background: var(--surface); }
 .chip[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: #fff; }
 
-.board { flex: 1; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(272px, 1fr); gap: var(--s3); padding: var(--s1) var(--s5) var(--s5); }
+.board { flex: 1; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(244px, 1fr); gap: var(--s3); padding: var(--s1) var(--s5) var(--s5); }
 .stage { display: flex; flex-direction: column; gap: var(--s2); min-width: 0; padding: var(--s3) var(--s2) var(--s2); border-radius: var(--r-lg); background: var(--lane); border: 1px solid transparent; }
 .stage-head { display: flex; flex-direction: column; gap: 10px; padding: 0 var(--s1) var(--s1); }
 .stage-title { display: flex; align-items: center; gap: var(--s2); min-height: 24px; }
@@ -308,9 +308,14 @@ select.input { appearance: none; padding-right: 32px; background: var(--surface)
 .tk:has(> .app) { background:
    radial-gradient(600px 400px at 0% 0%, rgba(56, 168, 206, .20), transparent 70%),
    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"), #0e1a1f; background-size: auto, 220px 220px, auto; }
-.app { grid-template-columns: 248px minmax(0, 1fr); }
-.side { position: sticky; top: 0; align-self: start; height: 100vh; background: transparent; padding: 18px 12px 14px 14px; gap: var(--s5); overflow-y: auto; scrollbar-width: none; }
-.main { margin: 10px 10px 10px 0; min-height: calc(100vh - 20px); border-radius: 14px; overflow: clip;
+/* Reading size: the logged-in app is drawn larger as a whole, so text, buttons and rows keep their proportions.
+   Anything measured in vh inside .app is divided by the same number. */
+.tk { --scale: 1.15; }
+@media (min-width: 1700px) { .tk { --scale: 1.2; } }
+@media (max-width: 760px) { .tk { --scale: 1; } }
+.app { zoom: var(--scale); min-height: calc(100vh / var(--scale)); grid-template-columns: 248px minmax(0, 1fr); }
+.side { position: sticky; top: 0; align-self: start; height: calc(100vh / var(--scale)); background: transparent; padding: 18px 12px 14px 14px; gap: var(--s5); overflow-y: auto; scrollbar-width: none; }
+.main { margin: 10px 10px 10px 0; min-height: calc(100vh / var(--scale) - 20px); border-radius: 14px; overflow: clip;
   /* the same sky and sage washes as the landing, quieter, on the light page */
   background: radial-gradient(760px 420px at 8% -8%, rgba(127, 203, 230, .26), transparent 70%),
     radial-gradient(680px 420px at 96% 0%, rgba(160, 214, 184, .24), transparent 70%), #eef1f1;
@@ -391,7 +396,8 @@ body { margin: 0; }
 .done-note { display: flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 600; color: var(--green); }
 .filters select.fbtn { appearance: none; padding-right: 28px; background: var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' fill='none' stroke='%2314232b' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3.5 5.5 3.5 3.5 3.5-3.5'/%3E%3C/svg%3E") no-repeat right 9px center; cursor: pointer; max-width: 170px; }
 .filters select.fbtn.on { background-color: var(--accent-soft); }
-.filters .search { width: 240px; }
+.filters .search { width: 200px; }
+.filters select[name="due"]:not(.on, .set, .is-set, .active) { width: 104px; }
 .filter-summary { font-size: 13px; color: var(--muted); }
 .views .chip { text-decoration: none; }
 .tk a.chip, .tk a.chip:hover { color: var(--text); text-decoration: none; }
@@ -541,7 +547,7 @@ body { margin: 0; }
   .auth-aside { display: none; }
   .pub-nav { padding: 16px 20px; }
   .pub-nav nav { gap: 14px; }
-  .main { margin: 0; border-radius: 0; min-height: 100vh; }
+  .main { margin: 0; border-radius: 0; min-height: calc(100vh / var(--scale)); }
 }
 
 
