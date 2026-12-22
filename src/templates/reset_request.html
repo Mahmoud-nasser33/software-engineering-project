@@ -1,10 +1,10 @@
 {% extends "_auth_layout.html" %}
 {% block title %}Reset password · Team Kanban{% endblock %}
+{% block auth_head %}
+  <h1>Reset <em>your password</em></h1>
+  <p>Enter your email and we will show you a one-time link.</p>
+{% endblock %}
 {% block auth_card %}
-  <div>
-    <h1>Reset your password</h1>
-    <p class="muted">Enter your email and we will show you a one-time link.</p>
-  </div>
   {% if submitted %}
     <div class="alert alert-info">If this email belongs to an account, a reset link is shown below.</div>
     {% if reset_link %}
@@ -20,7 +20,7 @@
       <label for="email">Email</label>
       <input class="input" id="email" name="email" type="email" value="{{ email }}" autocomplete="email">
     </div>
-    <button class="btn primary wide" type="submit">Send reset link</button>
+    <button class="btn pill-dark wide" type="submit">Send reset link</button>
   </form>
-  <p class="center small"><a href="{{ url_for('auth.login') }}">Back to log in</a></p>
 {% endblock %}
+{% block auth_switch %}<a href="{{ url_for('auth.login') }}">Back to log in</a>{% endblock %}

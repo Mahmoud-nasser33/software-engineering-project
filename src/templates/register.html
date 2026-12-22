@@ -10,17 +10,19 @@
     {% elif hint %}<p class="hint" style="margin: 0">{{ hint }}</p>{% endif %}
   </div>
 {%- endmacro %}
+{% block auth_head %}
+  <h1>Create <em>an account.</em></h1>
+  <p>Start a board of your own or join your team's.</p>
+{% endblock %}
 {% block auth_card %}
-  <div>
-    <h1>Create an account</h1>
-    <p class="muted">Set up your account to create boards or join your team's.</p>
-  </div>
   <form class="stack" method="post" novalidate>
     {{ field("name", "Full name", autocomplete="name") }}
     {{ field("email", "Email", "email", "email") }}
-    {{ field("password", "Password", "password", "new-password", "At least 8 characters.") }}
-    {{ field("confirm", "Confirm password", "password", "new-password") }}
-    <button class="btn primary wide" type="submit">Create account</button>
+    <div class="auth-pair">
+      {{ field("password", "Password", "password", "new-password", "At least 8 characters.") }}
+      {{ field("confirm", "Confirm password", "password", "new-password") }}
+    </div>
+    <button class="btn pill-dark wide" type="submit">Create account</button>
   </form>
-  <p class="center small muted">Already have an account? <a href="{{ url_for('auth.login') }}">Log in</a></p>
 {% endblock %}
+{% block auth_switch %}Already have an account? <a href="{{ url_for('auth.login') }}">Log in</a>{% endblock %}

@@ -90,6 +90,7 @@
 {% else %}
   <div class="pub">
     {% block public_page %}
+      {% block public_nav %}
       <header class="pub-nav">
         <a class="brand" href="{{ url_for('dashboard.home') }}">{{ brand_mark() }}Team Kanban</a>
         <nav aria-label="Main">
@@ -98,6 +99,7 @@
           {% if ep != 'auth.register' %}<a class="btn pill-dark" href="{{ url_for('auth.register') }}">Create account</a>{% endif %}
         </nav>
       </header>
+      {% endblock %}
       <main class="pub-page">
         {{ flashes() }}
         {% block public_content %}{{ self.content() }}{% endblock %}

@@ -1,26 +1,45 @@
 {% extends "base.html" %}
-{# Log in, register and password reset: the silk picture on the left, the form card on the right. #}
-{% from "_macros.html" import icon, brand_mark, flashes %}
+{# Log in, register and password reset: the form is the card in the middle lane of a board.
+   The two outer lanes are decoration, so screen readers and the keyboard skip them. #}
+{% from "_macros.html" import icon, flashes %}
 {% block public_page %}
-  <div class="pub-auth">
-    <section class="pub-auth-side">
-      <a class="brand" href="{{ url_for('dashboard.home') }}">{{ brand_mark() }}Team Kanban</a>
-      <div>
-        <h1 class="pub-h">Finish work before<br>you start more.</h1>
-        <p class="lead">Every stage holds only as many tasks as your team agreed to.</p>
-        <ul class="facts">
-          <li><b>WIP limits</b>A stage takes no more tasks than its limit.</li>
-          <li><b>Blocked tasks</b>Every block carries its reason.</li>
-          <li><b>CSV export</b>What you filtered is what you get.</li>
-        </ul>
+  {{ self.public_nav() }}
+  <main class="auth-page">
+    <header class="auth-head">{% block auth_head %}{% endblock %}</header>
+    <div class="auth-board">
+      <div class="ld-lane auth-aside" aria-hidden="true">
+        <div class="ld-lane-head"><b>To do</b><span class="wip">2</span></div>
+        <div class="slots open"><i></i></div>
+        <div class="card"><div class="card-top"><span class="label c-pink">Design</span></div>
+          <span class="card-title">Redesign the pricing page</span>
+          <div class="card-meta"><span class="prio prio-high">{{ icon('high') }}High</span><span class="av sa">SA</span></div></div>
+        <div class="card"><div class="card-top"><span class="label c-slate">Research</span></div>
+          <span class="card-title">Collect customer quotes</span>
+          <div class="card-meta"><span class="prio prio-low">{{ icon('low') }}Low</span><span class="av ra">RA</span></div></div>
       </div>
-    </section>
-    <main class="pub-auth-main">
-      <section class="auth-card">
-        {{ flashes() }}
-        {% block auth_card %}{% endblock %}
+
+      <section class="ld-lane auth-lane">
+        {# auth.js counts the filled fields here, like a WIP limit. Without JavaScript it stays hidden. #}
+        <div class="ld-lane-head" aria-hidden="true"><b>Doing</b><span class="wip" data-auth-count></span></div>
+        <div class="slots" data-auth-slots aria-hidden="true"></div>
+        <div class="auth-card">
+          {{ flashes() }}
+          {% block auth_card %}{% endblock %}
+        </div>
       </section>
-      <p class="auth-links small muted"><a href="{{ url_for('help.faq') }}">FAQ</a></p>
-    </main>
-  </div>
+
+      <div class="ld-lane auth-aside right" aria-hidden="true">
+        <div class="ld-lane-head"><b>Done</b><span class="wip">2</span></div>
+        <div class="slots done"><i></i></div>
+        <div class="card done"><div class="card-top"><span class="label c-blue">Backend</span></div>
+          <span class="card-title">Set up staging</span>
+          <div class="card-meta"><span class="green">{{ icon('check') }}Done Jan 5</span><span class="av mo">MO</span></div></div>
+        <div class="card done"><div class="card-top"><span class="label c-olive">Docs</span></div>
+          <span class="card-title">Write release notes</span>
+          <div class="card-meta"><span class="green">{{ icon('check') }}Done Jan 8</span><span class="av">AM</span></div></div>
+      </div>
+    </div>
+    <p class="auth-switch">{% block auth_switch %}{% endblock %}</p>
+  </main>
 {% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/auth.js') }}" defer></script>{% endblock %}
