@@ -438,15 +438,24 @@ body { margin: 0; }
  }
 .pub .lead { margin-top: 20px; font-size: 18px; line-height: 28px; color: #9fb1b7; max-width: 620px; }
 .hero-actions { display: flex; gap: 12px; margin-top: 32px; }
-.feat-ic { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 8px; border: 1px solid rgba(255,255,255,.12); color: #9fd8ec; }
 .facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; margin-top: 36px; padding-top: 20px; border-top: 1px solid rgba(255,255,255,.16); }
 .facts li { font-size: 13.5px; line-height: 20px; color: #a9bcc2; }
 .facts b { display: block; margin-bottom: 4px; font-size: 14px; font-weight: 600; color: #fff; }
 .tk .hero h1 { margin-top: 0; }
-.feature-grid { max-width: 1120px; margin: 24px auto 0; padding: 0 24px 96px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
-.feature { padding: 22px; border-radius: 16px; background: rgba(255,255,255,.035); border: 1px solid rgba(255,255,255,.08); }
-.tk .feature h3 { color: #fff; font-size: 15px; margin-top: 14px; }
-.feature p { margin-top: 6px; font-size: 14px; line-height: 21px; color: #9fb1b7; }
+/* landing: the product, row by row */
+.tour { max-width: 1120px; margin: 120px auto 0; padding: 0 24px 40px; }
+.tk .tour-title { max-width: 640px; font-size: 40px; line-height: 46px; letter-spacing: -.03em; font-weight: 600; color: #fff; }
+.tour-row { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 72px; align-items: center; padding: 72px 0; border-bottom: 1px solid rgba(255,255,255,.09); }
+.tour-row:last-child { border-bottom: 0; }
+.tour-row.flip .tour-text { order: 2; }
+.tour-num { display: block; margin-bottom: 18px; font-size: 13px; font-weight: 600; letter-spacing: .08em; color: #7fcbe6; font-variant-numeric: tabular-nums; }
+.tk .tour-text h3 { font-size: 26px; line-height: 32px; letter-spacing: -.02em; color: #fff; }
+.tour-text p { margin-top: 14px; max-width: 46ch; font-size: 16px; line-height: 26px; color: #9fb1b7; }
+.tour-ui { padding: 28px; border-radius: 14px; background: var(--bg); color: var(--text); box-shadow: 0 30px 80px -30px rgba(0,0,0,.7); }
+.tour-ui .stage { max-width: 380px; margin-inline: auto; }
+.tour-ui > .cards { max-width: 400px; margin-inline: auto; }
+.tour-ui .card-title { display: block; }
+.tour-ui .list li { padding: 12px 16px; }
 .showcase { max-width: 1240px; margin: 24px auto 0; padding: 0 24px; }
 .window { border-radius: 16px; overflow: hidden; background: var(--bg); border: 1px solid rgba(255,255,255,.12);
   box-shadow: 0 0 0 6px rgba(255,255,255,.03), 0 40px 120px -20px rgba(0,0,0,.8); }
@@ -488,7 +497,9 @@ body { margin: 0; }
   .pub-auth { grid-template-columns: minmax(0, 1fr); }
   .pub-auth-side { min-height: 320px; padding: 24px; }
   .tk .pub-h, .tk .hero h1 { font-size: 40px; }
-  .feature-grid { grid-template-columns: minmax(0, 1fr); }
+  .tour-row { grid-template-columns: minmax(0, 1fr); gap: 32px; padding: 48px 0; }
+  .tour-row.flip .tour-text { order: 0; }
+  .tk .tour-title { font-size: 30px; line-height: 36px; }
   .facts { grid-template-columns: minmax(0, 1fr); }
   .pub-nav { padding: 16px 20px; }
   .pub-nav nav { gap: 14px; }

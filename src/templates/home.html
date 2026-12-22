@@ -18,15 +18,69 @@
     </div>
   </section>
 
-  <section class="feature-grid" aria-label="What Team Kanban does">
-    <div class="feature"><span class="feat-ic">{{ icon('board') }}</span><h3>Boards and stages</h3>
-      <p>Start from a template, then shape the stages to how your team works.</p></div>
-    <div class="feature"><span class="feat-ic">{{ icon('gauge') }}</span><h3>WIP limits</h3>
-      <p>Each stage holds a fixed number of tasks, so work finishes before more starts.</p></div>
-    <div class="feature"><span class="feat-ic">{{ icon('ban') }}</span><h3>Clear task status</h3>
-      <p>Due dates, blocked reasons and stale work show on every card.</p></div>
-    <div class="feature"><span class="feat-ic">{{ icon('users') }}</span><h3>Roles</h3>
-      <p>Owners manage the board, Team Members move work, Viewers follow along.</p></div>
+  <section class="tour" aria-labelledby="tour-title">
+    <h2 id="tour-title" class="tour-title">A board that pushes back when work piles up.</h2>
+
+    <div class="tour-row">
+      <div class="tour-text">
+        <span class="tour-num">01</span>
+        <h3>WIP limits you can see</h3>
+        <p>Each stage shows a slot for every task it may hold. When the slots run out the stage turns red, and the server refuses one more, even if two people drag at the same moment.</p>
+      </div>
+      <div class="tour-ui" inert>
+        <section class="stage is-full">
+          <header class="stage-head">
+            <div class="stage-title"><h2>In Progress</h2><span class="wip">3/3</span></div>
+            <div class="slots"><i></i><i></i><i></i></div>
+          </header>
+          <p class="full-note">{{ icon('ban') }}WIP limit reached. Move a task out to add one.</p>
+          <div class="cards">
+            <article class="card"><div class="card-top"><span class="label c-rust">Bug</span></div>
+              <span class="card-title">Fix the login redirect loop</span>
+              <div class="card-meta"><span class="prio prio-high">{{ icon('high') }}High</span><span class="red">{{ icon('hour') }}Jan 3 · Overdue</span><span class="av">AM</span></div></article>
+            <article class="card"><div class="card-top"><span class="label c-blue">Backend</span></div>
+              <span class="card-title">Board export to CSV</span>
+              <div class="card-meta"><span class="prio prio-medium">{{ icon('med') }}Medium</span><span>{{ icon('tasks') }}4/6</span><span class="av mo">MO</span></div></article>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <div class="tour-row flip">
+      <div class="tour-text">
+        <span class="tour-num">02</span>
+        <h3>Blocked work says why</h3>
+        <p>A task can only be marked Blocked with a reason, and it stays out of the completion stage until the tasks it waits for are done. Nobody has to ask in chat what is holding it up.</p>
+      </div>
+      <div class="tour-ui" inert>
+        <div class="cards">
+          <article class="card blocked"><div class="card-top"><span class="label c-slate">Research</span></div>
+            <span class="card-title">Plan the beta feedback survey</span>
+            <p class="note-line red">{{ icon('ban') }}<span>Blocked · waiting on legal to approve the consent text</span></p>
+            <div class="card-meta"><span class="prio prio-low">{{ icon('low') }}Low</span><span class="av ra">RA</span></div></article>
+          <article class="card"><div class="card-top"><span class="label c-blue">Backend</span></div>
+            <span class="card-title">Add rate limiting to the export endpoint</span>
+            <p class="note-line muted">{{ icon('hour') }}<span>Waits for: Fix the login redirect loop</span></p>
+            <div class="card-meta"><span class="prio prio-medium">{{ icon('med') }}Medium</span><span class="av mo">MO</span></div></article>
+        </div>
+      </div>
+    </div>
+
+    <div class="tour-row">
+      <div class="tour-text">
+        <span class="tour-num">03</span>
+        <h3>Three roles, nothing in between</h3>
+        <p>The Board Owner shapes stages and limits, Team Members create and move tasks, Viewers read along. Invite by email; the invitation waits on the dashboard for seven days.</p>
+      </div>
+      <div class="tour-ui" inert>
+        <ul class="panel list">
+          <li><span class="av lg">AM</span><div class="grow"><p class="strong">Amar</p><p class="small muted">Shapes stages and WIP limits</p></div><span class="badge accent">Owner</span></li>
+          <li><span class="av lg sa">SA</span><div class="grow"><p class="strong">Sara</p><p class="small muted">Creates and moves tasks</p></div><span class="badge">Team Member</span></li>
+          <li><span class="av lg mo">MO</span><div class="grow"><p class="strong">Mostafa</p><p class="small muted">Creates and moves tasks</p></div><span class="badge">Team Member</span></li>
+          <li><span class="av lg ra">RA</span><div class="grow"><p class="strong">Rana</p><p class="small muted">Reads the board</p></div><span class="badge">Viewer</span></li>
+        </ul>
+      </div>
+    </div>
   </section>
   <footer class="pub-foot">Team Kanban · <a href="{{ url_for('help.faq') }}">FAQ</a></footer>
 {% endblock %}
