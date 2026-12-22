@@ -22,6 +22,7 @@
       <a class="btn pill-dark lg" href="{{ url_for('auth.register') }}">Create account {{ icon('right') }}</a>
       <a class="btn pill-soft lg" href="{{ url_for('auth.login') }}">Log in</a>
     </div>
+    <a class="ld-watch" href="#demo-film" data-film-link>{{ icon('play') }}Watch the demo <span>0:56</span></a>
   </section>
 
   <section class="ld-demo" aria-label="Try the WIP limit">
@@ -64,6 +65,19 @@
           <span class="card-title">Set up staging</span>
           <div class="card-meta"><span class="green">{{ icon('check') }}Done Jan 5</span><span class="av mo">MO</span></div></article>
       </section>
+    </div>
+  </section>
+
+  {# The film: the browser's own controls work without JavaScript; landing.js adds the big button. #}
+  <section class="ld-film" id="demo-film" aria-labelledby="film-title">
+    <h2 id="film-title">A whole release, <em>in under a minute.</em></h2>
+    <div class="ld-film-frame" data-film>
+      <video controls playsinline preload="none" width="1920" height="1080" aria-label="Team Kanban demo, 56 seconds, music only"
+             poster="{{ url_for('static', filename='video/team-kanban-demo.jpg') }}">
+        <source src="{{ url_for('static', filename='video/team-kanban-demo.mp4') }}" type="video/mp4">
+        <a href="{{ url_for('static', filename='video/team-kanban-demo.mp4') }}">Download the demo video</a>
+      </video>
+      <button class="ld-play" type="button" data-film-play hidden>{{ icon('play') }}<span>Play the demo</span></button>
     </div>
   </section>
 

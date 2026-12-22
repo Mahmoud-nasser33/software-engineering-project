@@ -104,3 +104,46 @@
 
   paint();
 })();
+
+// The demo film: one big button over the poster until it plays, then the browser's own controls.
+(function () {
+  "use strict";
+
+  var frame = document.querySelector("[data-film]");
+  if (!frame) { return; }
+
+  var video = frame.querySelector("video");
+  var button = frame.querySelector("[data-film-play]");
+
+  function rest() {
+    video.controls = false;
+    button.hidden = false;
+  }
+
+  function play() {
+    button.hidden = true;
+    video.controls = true;
+    video.focus({ preventScroll: true });
+    var started = video.play();
+    if (started) { started.catch(function () { if (video.paused) { rest(); } }); }
+  }
+
+  button.addEventListener("click", play);
+  video.addEventListener("ended", function () {
+    video.load();                               // back to the poster
+    button.querySelector("span").textContent = "Play again";
+    rest();
+  });
+
+  document.querySelector("[data-film-link]").addEventListener("click", function (event) {
+    event.preventDefault();
+    var calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    // Show the heading too when the window is tall enough for both.
+    var section = frame.parentNode;
+    var target = section.offsetHeight <= window.innerHeight ? section : frame;
+    target.scrollIntoView({ behavior: calm ? "auto" : "smooth", block: "center" });
+    play();
+  });
+
+  rest();
+})();

@@ -496,6 +496,23 @@ body { margin: 0; }
 .ld-say .ic { color: #ff8a80; }
 .ld-say.ok .ic { color: #6cc79a; }
 
+.tk a.ld-watch { display: inline-flex; align-items: center; gap: 8px; margin-top: 22px; padding: 6px 4px; font-size: 15px; font-weight: 600; color: var(--ink); }
+.tk a.ld-watch:hover { color: var(--accent); }
+.ld-watch span { font-weight: 400; color: var(--muted); }
+.ld-film { max-width: 1320px; margin: 140px auto 0; padding: 0 40px; scroll-margin-top: 24px; }
+.tk .ld-film h2 { font-size: 52px; line-height: 1.04; letter-spacing: -.035em; font-weight: 600; color: var(--ink); text-align: center; }
+.ld-film h2 em { font-family: "Instrument Serif", Georgia, serif; font-style: italic; font-weight: 400; letter-spacing: -.005em; color: var(--accent); }
+.ld-film-frame { position: relative; margin-top: 40px; border-radius: 18px; overflow: hidden; background: var(--ink);
+  box-shadow: 0 0 0 1px rgba(20, 35, 43, .1), 0 40px 80px -40px rgba(20, 35, 43, .5); }
+.ld-film video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; }
+.ld-play { position: absolute; inset: 0; display: grid; place-items: center; width: 100%; border: 0; padding: 0; background: transparent; cursor: pointer; font: inherit; }
+.ld-play[hidden] { display: none; }
+.ld-play:hover span { background: var(--accent); }
+.ld-play > * { grid-area: 1 / 1; }
+.ld-play span { padding: 18px 32px 18px 62px; border-radius: 999px; background: var(--ink); color: #fff; font-size: 18px; font-weight: 600; box-shadow: 0 0 0 8px rgba(255, 255, 255, .7), 0 24px 50px -10px rgba(16, 28, 34, .6); transition: background-color .2s ease; }
+.ld-play .ic { z-index: 1; justify-self: center; translate: -66px 0; width: 22px; height: 22px; color: #fff; }
+.ld-play:focus-visible { outline: 3px solid var(--accent); outline-offset: -6px; }
+
 .ld-anatomy { max-width: 1320px; margin: 140px auto 0; padding: 0 40px 120px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 64px; align-items: center; }
 .tk .ld-anatomy h2 { font-size: 52px; line-height: 1.04; letter-spacing: -.035em; font-weight: 600; color: var(--ink); }
 .ld-anatomy h2 em { color: var(--accent); }
