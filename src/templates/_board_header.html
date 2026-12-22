@@ -1,29 +1,27 @@
 {# Shared header of the board pages: breadcrumb, board name, role, actions and tabs.
    Set active_tab before including: "board", "members", "activity" or "settings". #}
 {% from "_macros.html" import icon %}
-<div class="board-header">
-  <nav class="crumbs" aria-label="Breadcrumb">
-    <a href="{{ url_for('boards.list_boards') }}">Boards</a>{{ icon('chevron-right') }}<span>{{ board.name }}</span>
+<header class="head board-header">
+  <nav class="crumb" aria-label="Breadcrumb">
+    <a href="{{ url_for('boards.list_boards') }}">Boards</a>{{ icon('right', 'ic-sm') }}<span>{{ board.name }}</span>
   </nav>
-  <div class="board-title">
-    <div class="board-name">
-      <h1>{{ board.name }}</h1>
-      <span class="pill pill-role">{{ {'owner': 'Owner', 'member': 'Member', 'viewer': 'Viewer'}.get(membership.role, membership.role | capitalize) }}</span>
-      {% if board.is_archived %}<span class="pill pill-muted">{{ icon('archive', 'icon-sm') }}Archived · read-only</span>{% endif %}
-    </div>
-    <div class="page-actions">
+  <div class="titlebar">
+    <h1>{{ board.name }}</h1>
+    <span class="badge accent">{{ {'owner': 'Owner', 'member': 'Member', 'viewer': 'Viewer'}.get(membership.role, membership.role | capitalize) }}</span>
+    {% if board.is_archived %}<span class="badge">{{ icon('archive', 'ic-sm') }}Archived · read-only</span>{% endif %}
+    <div class="actions">
       {# FR-26: the tasks shown, with the current filters, as a CSV file #}
-      <a class="btn btn-secondary" href="{{ url_for('stages.export_csv', board_id=board.board_id, **request.args) }}">
-        {{ icon('download') }}Export CSV</a>
+      <a class="btn" href="{{ url_for('stages.export_csv', board_id=board.board_id, **request.args) }}">
+        {{ icon('csv') }}Export CSV</a>
       {# FR-23: duplicate this board; any member may do it #}
-      <details class="pop duplicate-board">
-        <summary class="btn btn-secondary">{{ icon('copy') }}Duplicate</summary>
-        <div class="pop-panel">
+      <details class="dd duplicate-board">
+        <summary class="btn">{{ icon('copy') }}Duplicate</summary>
+        <div class="pop right form-pop">
           <h3>Duplicate board</h3>
-          <p>Creates “Copy of {{ board.name }}” with the same stages, WIP limits and labels. You become its owner.</p>
-          <form method="post" action="{{ url_for('boards.duplicate_board', board_id=board.board_id) }}">
+          <p class="muted small">Creates “Copy of {{ board.name }}” with the same stages, WIP limits and labels. You become its owner.</p>
+          <form class="stack" style="gap: var(--s3)" method="post" action="{{ url_for('boards.duplicate_board', board_id=board.board_id) }}">
             <label class="check"><input type="checkbox" name="include_tasks" value="1"> Copy the tasks too</label>
-            <button class="btn btn-primary" type="submit">Duplicate board</button>
+            <button class="btn primary" type="submit">Duplicate board</button>
           </form>
         </div>
       </details>
@@ -31,14 +29,14 @@
   </div>
   <nav class="tabs" aria-label="Board sections">
     <a href="{{ url_for('stages.show_board', board_id=board.board_id) }}"
-       {% if active_tab == 'board' %}class="active" aria-current="page"{% endif %}>{{ icon('boards') }}Board</a>
+       {% if active_tab == 'board' %}aria-current="page"{% endif %}>Board</a>
     <a href="{{ url_for('boards.members', board_id=board.board_id) }}"
-       {% if active_tab == 'members' %}class="active" aria-current="page"{% endif %}>{{ icon('users') }}Members</a>
+       {% if active_tab == 'members' %}aria-current="page"{% endif %}>Members</a>
     <a href="{{ url_for('boards.activity_log', board_id=board.board_id) }}"
-       {% if active_tab == 'activity' %}class="active" aria-current="page"{% endif %}>{{ icon('activity') }}Activity log</a>
+       {% if active_tab == 'activity' %}aria-current="page"{% endif %}>Activity log</a>
     {% if membership.role == 'owner' %}
       <a href="{{ url_for('stages.board_settings', board_id=board.board_id) }}"
-         {% if active_tab == 'settings' %}class="active" aria-current="page"{% endif %}>{{ icon('settings') }}Settings</a>
+         {% if active_tab == 'settings' %}aria-current="page"{% endif %}>Settings</a>
     {% endif %}
   </nav>
-</div>
+</header>

@@ -3,10 +3,12 @@
 {# New Board form (FR-04, FR-05). #}
 {% block title %}New board · Team Kanban{% endblock %}
 
+{% block main_class %} form-page{% endblock %}
+
 {% block content %}
   <header class="page-head">
     <div class="page-head-text">
-      <nav class="crumbs" aria-label="Breadcrumb">
+      <nav class="crumb" aria-label="Breadcrumb">
         <a href="{{ url_for('boards.list_boards') }}">Boards</a>{{ icon('chevron-right') }}<span>New board</span>
       </nav>
       <h1>New board</h1>
@@ -14,13 +16,13 @@
     </div>
   </header>
 
-  <form method="post" novalidate class="card" style="max-width: 760px">
-    <div class="card-body stack">
+  <form method="post" novalidate class="panel" style="max-width: 760px">
+    <div class="panel-body stack">
       <div>
         <label for="name">Board name</label>
         <input id="name" name="name" maxlength="60" required value="{{ form.name }}" placeholder="e.g. Website relaunch"
-               {% if errors.name %}class="field-error" aria-invalid="true"{% endif %}>
-        {% if errors.name %}<p class="error-text">{{ errors.name }}</p>{% endif %}
+               {% if errors.name %}class="err" aria-invalid="true"{% endif %}>
+        {% if errors.name %}<p class="err">{{ errors.name }}</p>{% endif %}
       </div>
 
       <div>
@@ -30,25 +32,30 @@
 
       <fieldset class="template-picker">
         <legend>Template</legend>
-        <div class="template-grid">
+        <div class="tpls template-grid">
           {% for template in templates %}
             {% set stages = template.getDefaultStages() %}
-            <label class="template-option" for="template-{{ template.template_id }}">
-              <input type="radio" id="template-{{ template.template_id }}" name="template_id"
-                     value="{{ template.template_id }}" {% if form.template_id == template.template_id %}checked{% endif %}>
-              <span class="template-name">{{ template.name }}</span>
-              <span class="template-stages">
-                {% if stages %}{{ stages | join(" → ") }}{% else %}No stages. You add the first one yourself.{% endif %}
+            <label class="tpl template-option" for="template-{{ template.template_id }}">
+              <span class="row">
+                <input type="radio" id="template-{{ template.template_id }}" name="template_id"
+                       value="{{ template.template_id }}" {% if form.template_id == template.template_id %}checked{% endif %}>
+                <span class="strong template-name">{{ template.name }}</span>
+                <span class="muted small push">{{ stages | length }} stage{{ "" if stages | length == 1 else "s" }}</span>
               </span>
+              {% if stages %}
+                <span class="tpl-lanes template-stages">{% for name in stages %}<span>{{ name }}</span>{% endfor %}</span>
+              {% else %}
+                <span class="muted small template-stages">No stages. You add the first one yourself.</span>
+              {% endif %}
             </label>
           {% endfor %}
         </div>
-        {% if errors.template %}<p class="error-text">{{ errors.template }}</p>{% endif %}
+        {% if errors.template %}<p class="err">{{ errors.template }}</p>{% endif %}
       </fieldset>
     </div>
-    <div class="card-foot">
-      <a class="btn btn-secondary" href="{{ url_for('boards.list_boards') }}">Cancel</a>
-      <button class="btn btn-primary" type="submit">Create board</button>
+    <div class="panel-foot">
+      <a class="btn" href="{{ url_for('boards.list_boards') }}">Cancel</a>
+      <button class="btn primary" type="submit">Create board</button>
     </div>
   </form>
 {% endblock %}

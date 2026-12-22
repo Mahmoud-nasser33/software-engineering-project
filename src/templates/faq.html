@@ -1,5 +1,7 @@
 {% extends "base.html" %}
 {% block title %}FAQ · Team Kanban{% endblock %}
+{% block main_class %} narrow-page{% endblock %}
+
 {% block content %}
   <header class="page-head">
     <div class="page-head-text">
@@ -7,7 +9,7 @@
       <p>Short answers to the questions people ask most about boards, stages and tasks.</p>
     </div>
   </header>
-  <section class="card faq">
+  <section class="panel faq">
     <div class="faq-item">
       <h2>Why can't I move a task into a stage?</h2>
       <p>The stage is full. When a stage has a WIP (work in progress) limit, its counter shows for example

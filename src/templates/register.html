@@ -1,32 +1,26 @@
-{% extends "base.html" %}
+{% extends "_auth_layout.html" %}
 {% block title %}Create account · Team Kanban{% endblock %}
 {% macro field(name, label, type="text", autocomplete="", hint="") -%}
-  <div>
+  <div class="field">
     <label for="{{ name }}">{{ label }}</label>
-    <input id="{{ name }}" name="{{ name }}" type="{{ type }}" {% if type != 'password' %}value="{{ form.get(name, '') }}"{% endif %}
-           {% if autocomplete %}autocomplete="{{ autocomplete }}"{% endif %}
-           class="{% if errors.get(name) %}field-error{% endif %}">
-    {% if errors.get(name) %}<p class="error-text">{{ errors[name] }}</p>
-    {% elif hint %}<p class="hint">{{ hint }}</p>{% endif %}
+    <input class="input{% if errors.get(name) %} bad{% endif %}" id="{{ name }}" name="{{ name }}" type="{{ type }}"
+           {% if type != 'password' %}value="{{ form.get(name, '') }}"{% endif %}
+           {% if autocomplete %}autocomplete="{{ autocomplete }}"{% endif %}>
+    {% if errors.get(name) %}<p class="err">{{ errors[name] }}</p>
+    {% elif hint %}<p class="hint" style="margin: 0">{{ hint }}</p>{% endif %}
   </div>
 {%- endmacro %}
-{% block content %}
-  <div class="auth">
-    <section class="card auth-card">
-      <div class="card-body">
-        <h1>Create an account</h1>
-        <p class="lead">Set up your account to create boards or join your team's.</p>
-
-        <form method="post" novalidate>
-          {{ field("name", "Full name", autocomplete="name") }}
-          {{ field("email", "Email", "email", "email") }}
-          {{ field("password", "Password", "password", "new-password", "At least 8 characters.") }}
-          {{ field("confirm", "Confirm password", "password", "new-password") }}
-          <button class="btn btn-primary btn-block" type="submit">Create account</button>
-        </form>
-
-        <p class="auth-switch">Already have an account? <a href="{{ url_for('auth.login') }}">Log in</a></p>
-      </div>
-    </section>
+{% block auth_card %}
+  <div>
+    <h1>Create an account</h1>
+    <p class="muted">Set up your account to create boards or join your team's.</p>
   </div>
+  <form class="stack" method="post" novalidate>
+    {{ field("name", "Full name", autocomplete="name") }}
+    {{ field("email", "Email", "email", "email") }}
+    {{ field("password", "Password", "password", "new-password", "At least 8 characters.") }}
+    {{ field("confirm", "Confirm password", "password", "new-password") }}
+    <button class="btn primary wide" type="submit">Create account</button>
+  </form>
+  <p class="center small muted">Already have an account? <a href="{{ url_for('auth.login') }}">Log in</a></p>
 {% endblock %}

@@ -4,15 +4,18 @@
    FR-16 comments; FR-17 labels; FR-25 dependencies. #}
 {% block title %}{{ task.title }} · {{ board.name }}{% endblock %}
 
-{% block content %}
+{% block page_head %}
   {% set active_tab = "board" %}
   {% include "_board_header.html" %}
+{% endblock %}
+
+{% block content %}
 
   <div class="task-layout task-panel">
     {# ---------------- main column ---------------- #}
     <div class="task-main">
-      <section class="card card-body">
-        <nav class="crumbs" aria-label="Task location">
+      <section class="panel panel-body">
+        <nav class="crumb" aria-label="Task location">
           <a href="{{ url_for('stages.show_board', board_id=board.board_id) }}">{{ icon('arrow-left') }} Back to the board</a>
           <span>·</span><span>Stage: {{ stage.name }}</span>
         </nav>
@@ -21,12 +24,12 @@
           <fieldset {% if not can_edit %}disabled{% endif %} class="stack">
             <input type="hidden" name="updated_at" value="{{ task.updated_at }}">
             <div>
-              <label class="sr-only" for="task-title">Title</label>
+              <label class="vh" for="task-title">Title</label>
               <input id="task-title" class="title-input" type="text" name="title" value="{{ task.title }}" maxlength="100" required>
               <div class="task-flags">
-                {% if task.is_blocked %}<span class="pill pill-red">{{ icon('ban', 'icon-sm') }}Blocked · {{ task.blocked_reason }}</span>{% endif %}
-                {% if overdue %}<span class="pill pill-red due-overdue">{{ icon('calendar', 'icon-sm') }}Overdue since {{ task.due_date }}</span>
-                {% elif due_soon %}<span class="pill pill-amber due-soon">{{ icon('calendar', 'icon-sm') }}Due soon: {{ task.due_date }}</span>{% endif %}
+                {% if task.is_blocked %}<span class="badge red">{{ icon('ban', 'icon-sm') }}Blocked · {{ task.blocked_reason }}</span>{% endif %}
+                {% if overdue %}<span class="badge red due-overdue">{{ icon('calendar', 'icon-sm') }}Overdue since {{ task.due_date }}</span>
+                {% elif due_soon %}<span class="badge amber due-soon">{{ icon('calendar', 'icon-sm') }}Due soon: {{ task.due_date }}</span>{% endif %}
               </div>
             </div>
             <div>
@@ -46,7 +49,7 @@
                 <label for="task-due">Due date</label>
                 <input id="task-due" type="date" name="due_date" value="{{ task.due_date or '' }}">
               </div>
-              {% if can_edit %}<button type="submit" class="btn btn-primary">Save changes</button>{% endif %}
+              {% if can_edit %}<button type="submit" class="btn primary">Save changes</button>{% endif %}
             </div>
             {% if can_edit %}<p class="hint">A past due date is saved with a warning.</p>{% endif %}
           </fieldset>
@@ -54,12 +57,12 @@
       </section>
 
       {# ---------------- FR-15 Checklist ---------------- #}
-      <section class="card" id="checklist">
-        <div class="card-head">
+      <section class="panel" id="checklist">
+        <div class="panel-head">
           <h2>Checklist</h2>
           <span class="muted small">{{ progress[0] }}/{{ progress[1] }} done</span>
         </div>
-        <div class="card-body">
+        <div class="panel-body">
           {% if progress[1] %}
             <div class="progress" aria-hidden="true"><span style="width: {{ (100 * progress[0] / progress[1]) | round | int }}%"></span></div>
           {% endif %}
@@ -76,7 +79,7 @@
                   <form method="post" class="item-form"
                         action="{{ url_for('tasks.edit_checklist_item', task_id=task.task_id, item_id=item.item_id) }}">
                     <input type="text" name="text" value="{{ item.text }}" maxlength="200" aria-label="Item text">
-                    <button type="submit" class="btn btn-sm">Save</button>
+                    <button type="submit" class="btn sm">Save</button>
                   </form>
                   <form method="post"
                         action="{{ url_for('tasks.delete_checklist_item', task_id=task.task_id, item_id=item.item_id) }}">
@@ -85,7 +88,7 @@
                 {% else %}
                   <span class="tick{% if item.is_done %} on{% endif %}" aria-hidden="true">{% if item.is_done %}{{ icon('check') }}{% endif %}</span>
                   <span class="item-text">{{ item.text }}</span>
-                  <span class="sr-only">{{ 'done' if item.is_done else 'not done' }}</span>
+                  <span class="vh">{{ 'done' if item.is_done else 'not done' }}</span>
                 {% endif %}
               </li>
             {% else %}
@@ -95,7 +98,7 @@
           {% if can_edit %}
             <form method="post" action="{{ url_for('tasks.add_checklist_item', task_id=task.task_id) }}" class="row" style="margin-top: 12px">
               <div class="grow">
-                <label class="sr-only" for="new-item">New item</label>
+                <label class="vh" for="new-item">New item</label>
                 <input id="new-item" type="text" name="text" maxlength="200" placeholder="Add an item, e.g. write the unit tests">
               </div>
               <button type="submit" class="btn">Add item</button>
@@ -105,9 +108,9 @@
       </section>
 
       {# ---------------- FR-16 Comments ---------------- #}
-      <section class="card" id="comments">
-        <div class="card-head"><h2>Comments</h2><span class="muted small">{{ comments | length }}</span></div>
-        <div class="card-body">
+      <section class="panel" id="comments">
+        <div class="panel-head"><h2>Comments</h2><span class="muted small">{{ comments | length }}</span></div>
+        <div class="panel-body">
           {% for comment in comments %}
             <article class="comment">
               {{ avatar(comment.author_name, size='md') }}
@@ -124,7 +127,7 @@
                       <form method="post"
                             action="{{ url_for('tasks.edit_comment', task_id=task.task_id, comment_id=comment.comment_id) }}">
                         <textarea name="content" rows="3" maxlength="1000" required>{{ comment.content }}</textarea>
-                        <div><button type="submit" class="btn btn-sm btn-primary">Save comment</button></div>
+                        <div><button type="submit" class="btn sm primary">Save comment</button></div>
                       </form>
                     </details>
                     <span class="muted small">·</span>
@@ -142,12 +145,12 @@
           {% endfor %}
           {% if can_edit %}
             <form method="post" action="{{ url_for('tasks.add_comment', task_id=task.task_id) }}" class="composer">
-              <label for="comment-box" class="sr-only">Add a comment (type @ to mention a board member)</label>
+              <label for="comment-box" class="vh">Add a comment (type @ to mention a board member)</label>
               <textarea id="comment-box" name="content" rows="3" maxlength="1000" required placeholder="Write a comment. Type @ to mention a board member."
                         data-mention-url="{{ url_for('tasks.mentionable_members', task_id=task.task_id) }}"></textarea>
               <div class="row">
                 <span class="hint" style="margin: 0">Mentioned members are notified.</span>
-                <button type="submit" class="btn btn-primary">Comment</button>
+                <button type="submit" class="btn primary">Comment</button>
               </div>
             </form>
           {% endif %}
@@ -157,10 +160,10 @@
 
     {# ---------------- side column: properties ---------------- #}
     <aside class="task-side">
-      <section class="card props">
+      <section class="panel props">
         <div class="prop">
           <h3>Stage</h3>
-          <span class="pill pill-outline">{{ stage.name }}</span>
+          <span class="badge">{{ stage.name }}</span>
           <span style="margin-left: 6px">{{ priority(task.priority) }}</span>
         </div>
 
@@ -169,7 +172,7 @@
           {% if can_edit %}
             <form method="post" action="{{ url_for('tasks.assign_task', task_id=task.task_id) }}">
               <input type="hidden" name="back" value="task">
-              <label class="sr-only" for="assignee">Assigned to</label>
+              <label class="vh" for="assignee">Assigned to</label>
               <div class="row">
                 <select id="assignee" name="assignee_id" class="grow">
                   <option value="">Unassigned</option>
@@ -177,7 +180,7 @@
                     <option value="{{ member.user_id }}" {% if task.assignee_id == member.user_id %}selected{% endif %}>{{ member.name }}</option>
                   {% endfor %}
                 </select>
-                <button type="submit" class="btn btn-sm">Save assignee</button>
+                <button type="submit" class="btn sm">Save assignee</button>
               </div>
             </form>
           {% else %}
@@ -193,13 +196,13 @@
             {% if task.is_blocked %}
               <p class="small" style="margin-bottom: 8px">{{ task.blocked_reason }}</p>
               <form method="post" action="{{ url_for('tasks.unblock_task', task_id=task.task_id) }}">
-                <button type="submit" class="btn btn-sm">Unblock</button>
+                <button type="submit" class="btn sm">Unblock</button>
               </form>
             {% else %}
               <form method="post" action="{{ url_for('tasks.block_task', task_id=task.task_id) }}">
-                <label class="sr-only" for="block-reason">Reason (required, up to 100 characters)</label>
+                <label class="vh" for="block-reason">Reason (required, up to 100 characters)</label>
                 <input id="block-reason" type="text" name="reason" maxlength="100" required placeholder="Reason, e.g. waiting for the API key">
-                <div><button type="submit" class="btn btn-sm">Mark as Blocked</button></div>
+                <div><button type="submit" class="btn sm">Mark as Blocked</button></div>
               </form>
             {% endif %}
           </div>
@@ -214,8 +217,8 @@
                 <li>
                   {{ icon('link', 'icon-sm') }}
                   <a href="{{ url_for('tasks.show_task', task_id=blocker.task_id) }}" title="{{ blocker.title }}">{{ blocker.title }}</a>
-                  {% if blocker.finished %}<span class="pill pill-done">Done</span>
-                  {% else %}<span class="pill pill-muted">{{ blocker.stage_name }}</span>{% endif %}
+                  {% if blocker.finished %}<span class="badge green">Done</span>
+                  {% else %}<span class="badge">{{ blocker.stage_name }}</span>{% endif %}
                   {% if can_edit and not board.is_archived %}
                     <form method="post"
                           action="{{ url_for('tasks.remove_dependency', task_id=task.task_id, blocker_id=blocker.task_id) }}">
@@ -235,7 +238,7 @@
           {% if can_edit and not board.is_archived and dependencies.candidates
                 and dependencies.blockers | length < dependencies.max_blockers %}
             <form method="post" action="{{ url_for('tasks.add_dependency', task_id=task.task_id) }}">
-              <label class="sr-only" for="blocker">Add a task this one waits for</label>
+              <label class="vh" for="blocker">Add a task this one waits for</label>
               <div class="row">
                 <select id="blocker" name="blocker_id" required class="grow">
                   <option value="">Add a task this one waits for…</option>
@@ -243,7 +246,7 @@
                     <option value="{{ candidate.task_id }}">{{ candidate.title }}</option>
                   {% endfor %}
                 </select>
-                <button type="submit" class="btn btn-sm">Add</button>
+                <button type="submit" class="btn sm">Add</button>
               </div>
             </form>
           {% endif %}
@@ -262,7 +265,7 @@
           <h3>Labels</h3>
           <div class="label-tags">
             {% for label in task_labels %}
-              <span class="label-tag" style="--c: {{ label.colour }}"><span class="swatch"></span>{{ label.name }}
+              <span class="label" style="--c: {{ label.colour }}">{{ label.name }}
                 {% if can_edit %}
                   <form method="post"
                         action="{{ url_for('tasks.remove_task_label', task_id=task.task_id, label_id=label.label_id) }}">
@@ -277,25 +280,25 @@
           {% if can_edit %}
             {% if available_labels %}
               <form method="post" action="{{ url_for('tasks.add_task_label', task_id=task.task_id) }}">
-                <label class="sr-only" for="existing-label">Add an existing label</label>
+                <label class="vh" for="existing-label">Add an existing label</label>
                 <div class="row">
                   <select id="existing-label" name="label_id" class="grow">
                     {% for label in available_labels %}<option value="{{ label.label_id }}">{{ label.name }}</option>{% endfor %}
                   </select>
-                  <button type="submit" class="btn btn-sm">Add</button>
+                  <button type="submit" class="btn sm">Add</button>
                 </div>
               </form>
             {% endif %}
             <details style="margin-top: 8px">
               <summary class="link-button" style="font-size: 12px">New label…</summary>
               <form method="post" action="{{ url_for('tasks.add_task_label', task_id=task.task_id) }}" style="margin-top: 8px">
-                <label class="sr-only" for="new-label-name">New label name</label>
+                <label class="vh" for="new-label-name">New label name</label>
                 <div class="row">
                   <input id="new-label-name" type="text" name="name" maxlength="30" required placeholder="Label name" class="grow">
-                  <label class="sr-only" for="new-label-colour">Colour</label>
+                  <label class="vh" for="new-label-colour">Colour</label>
                   <input id="new-label-colour" type="color" name="colour" value="#2F55D4">
                 </div>
-                <div><button type="submit" class="btn btn-sm">Create and add</button></div>
+                <div><button type="submit" class="btn sm">Create and add</button></div>
               </form>
             </details>
           {% endif %}
@@ -306,7 +309,7 @@
             <h3>Danger zone</h3>
             <form method="post" action="{{ url_for('tasks.delete_task', task_id=task.task_id) }}"
                   onsubmit="return confirm('Delete this task for good?');">
-              <button type="submit" class="btn btn-sm btn-danger">{{ icon('trash', 'icon-sm') }}Delete task</button>
+              <button type="submit" class="btn sm danger">{{ icon('trash', 'icon-sm') }}Delete task</button>
             </form>
           </div>
         {% endif %}

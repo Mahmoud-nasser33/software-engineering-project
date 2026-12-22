@@ -11,8 +11,8 @@
       <span class="row-sub" style="display:block">{{ board.description or "No description" }}</span>
     </span>
     <span class="row-meta">
-      {% if archived %}<span class="pill pill-muted">Archived · read-only</span>{% endif %}
-      <span class="pill pill-role">{{ board.role | capitalize }}</span>
+      {% if archived %}<span class="badge">Archived · read-only</span>{% endif %}
+      <span class="badge accent">{{ board.role | capitalize }}</span>
       <span>{{ board.task_count }} task{{ "" if board.task_count == 1 else "s" }}</span>
       {{ icon('chevron-right', 'chev') }}
     </span>
@@ -26,7 +26,7 @@
       <p>Every board you own or were invited to.</p>
     </div>
     <div class="page-actions">
-      <a class="btn btn-primary" href="{{ url_for('boards.new_board') }}">{{ icon('plus') }}New board</a>
+      <a class="btn primary" href="{{ url_for('boards.new_board') }}">{{ icon('plus') }}New board</a>
     </div>
   </header>
 
@@ -34,24 +34,24 @@
   {% set archived = boards | selectattr("is_archived") | list %}
 
   {% if not boards %}
-    <section class="card empty empty-board">
+    <section class="panel empty empty-board">
       <span class="empty-icon">{{ icon('boards') }}</span>
       <h2>You have no boards yet</h2>
       <p>Create your first board from a template to start organising your team's work.</p>
-      <a class="btn btn-primary" href="{{ url_for('boards.new_board') }}">{{ icon('plus') }}New board</a>
+      <a class="btn primary" href="{{ url_for('boards.new_board') }}">{{ icon('plus') }}New board</a>
     </section>
   {% endif %}
 
   {% if active %}
     <div class="section-title"><h2>Active <span class="count">{{ active | length }}</span></h2></div>
-    <div class="card">
+    <div class="panel">
       {% for board in active %}{{ board_row(board) }}{% endfor %}
     </div>
   {% endif %}
 
   {% if archived %}
     <div class="section-title"><h2>Archived <span class="count">{{ archived | length }}</span></h2></div>
-    <div class="card">
+    <div class="panel">
       {% for board in archived %}{{ board_row(board, True) }}{% endfor %}
     </div>
   {% endif %}

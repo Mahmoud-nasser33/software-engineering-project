@@ -9,36 +9,36 @@
       <h1>User management</h1>
       <p>Admin only. Admins do not get access to boards they are not members of.</p>
     </div>
-    <span class="pill pill-muted">{{ people|length }} shown</span>
+    <span class="badge">{{ people|length }} shown</span>
   </header>
 
   <form class="toolbar admin-filters" method="get">
     <div class="search-box">
       {{ icon('search') }}
-      <label class="sr-only" for="q">Search</label>
+      <label class="vh" for="q">Search</label>
       <input id="q" name="q" type="search" value="{{ q }}" placeholder="Name or email">
     </div>
-    <label class="sr-only" for="status">Status</label>
+    <label class="vh" for="status">Status</label>
     <select id="status" name="status" {% if status %}class="is-set"{% endif %}>
       <option value="">All statuses</option>
       <option value="active" {% if status == 'active' %}selected{% endif %}>Active</option>
       <option value="deactivated" {% if status == 'deactivated' %}selected{% endif %}>Deactivated</option>
     </select>
-    <label class="sr-only" for="role">Role</label>
+    <label class="vh" for="role">Role</label>
     <select id="role" name="role" {% if role %}class="is-set"{% endif %}>
       <option value="">All roles</option>
       {% for r in roles %}
         <option value="{{ r }}" {% if role == r %}selected{% endif %}>{{ r|capitalize }}</option>
       {% endfor %}
     </select>
-    <button class="btn btn-secondary" type="submit">Filter</button>
+    <button class="btn" type="submit">Filter</button>
   </form>
 
-  <section class="card table-wrap admin-table-wrap">
+  <section class="panel table-wrap admin-table-wrap">
     {% if people %}
       <table class="table admin-table">
         <thead>
-          <tr><th>Name</th><th>Email</th><th>System role</th><th>Status</th><th>Registered</th><th><span class="sr-only">Action</span></th></tr>
+          <tr><th>Name</th><th>Email</th><th>System role</th><th>Status</th><th>Registered</th><th><span class="vh">Action</span></th></tr>
         </thead>
         <tbody>
           {% for person in people %}
@@ -56,36 +56,36 @@
                       <option value="{{ r }}" {% if r == person.system_role %}selected{% endif %}>{{ r|capitalize }}</option>
                     {% endfor %}
                   </select>
-                  <button class="btn btn-sm btn-secondary" type="submit">Save</button>
+                  <button class="btn sm" type="submit">Save</button>
                 </form>
               </td>
               <td>
                 {% if person.is_active %}
-                  <span class="pill pill-done"><span class="dot"></span>Active</span>
+                  <span class="badge green"><span class="dot"></span>Active</span>
                 {% else %}
-                  <span class="pill pill-muted"><span class="dot"></span>Deactivated</span>
+                  <span class="badge"><span class="dot"></span>Deactivated</span>
                 {% endif %}
               </td>
               <td class="num">{{ (person.created_at|string)[:10] }}</td>
               <td style="text-align: right">
                 {% if person.user_id == me %}
-                  <button class="btn btn-sm btn-secondary" type="button" disabled title="You cannot deactivate your own account">Deactivate</button>
+                  <button class="btn sm" type="button" disabled title="You cannot deactivate your own account">Deactivate</button>
                 {% elif person.is_active %}
                   <details class="pop confirm" style="display: inline-block">
-                    <summary class="btn btn-sm btn-danger">Deactivate</summary>
+                    <summary class="btn sm danger">Deactivate</summary>
                     <div class="pop-panel" style="text-align: left">
                       <h3>Deactivate {{ person.name }}?</h3>
                       <form method="post" action="{{ url_for('admin.set_active', user_id=person.user_id) }}">
                         <input type="hidden" name="active" value="0">
                         <p class="hint" style="margin: 0">{{ person.name }} will not be able to log in until reactivated. Their boards, tasks and history are kept.</p>
-                        <button class="btn btn-danger-solid" type="submit">Yes, deactivate</button>
+                        <button class="btn danger-solid" type="submit">Yes, deactivate</button>
                       </form>
                     </div>
                   </details>
                 {% else %}
                   <form method="post" action="{{ url_for('admin.set_active', user_id=person.user_id) }}" style="display: inline">
                     <input type="hidden" name="active" value="1">
-                    <button class="btn btn-sm btn-secondary" type="submit">Reactivate</button>
+                    <button class="btn sm" type="submit">Reactivate</button>
                   </form>
                 {% endif %}
               </td>

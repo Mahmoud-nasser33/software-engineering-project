@@ -1,4 +1,4 @@
-{% from "_macros.html" import icon, avatar, sprite %}
+{% from "_macros.html" import icon, avatar, sprite, brand_mark, flashes %}
 {% set ep = request.endpoint or "" %}
 <!DOCTYPE html>
 <html lang="en">
@@ -6,100 +6,106 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}Team Kanban{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&display=swap">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
   {% block head %}{% endblock %}
 </head>
 <body>
+<div class="tk">
 {{ sprite() }}
-{% macro flashes() %}
-  {% with messages = get_flashed_messages(with_categories=true) %}
-    {% for category, message in messages %}
-      <div class="alert alert-{{ category }}" role="status">{{ message }}</div>
-    {% endfor %}
-  {% endwith %}
-{% endmacro %}
 
 {% if session.get('user_id') %}
-  {# ---------------- signed in: sidebar + main column ---------------- #}
-  <div class="shell">
-    <input type="checkbox" id="nav-toggle" class="nav-toggle" aria-hidden="true" tabindex="-1">
+  {% set in_boards = ep.startswith('stages.') or (ep.startswith('boards.') and 'invitation' not in ep) or ep.startswith('tasks.') %}
+  {% set current_board_id = board.board_id if board is defined and board else None %}
+  <div class="app">
+    <aside class="side" aria-label="Main navigation">
+      <a class="brand" href="{{ url_for('dashboard.home') }}">{{ brand_mark() }}Team Kanban</a>
 
-    <header class="topbar">
-      <label for="nav-toggle" class="icon-btn" aria-label="Open navigation">{{ icon('menu') }}</label>
-      <a class="brand" href="{{ url_for('dashboard.home') }}">
-        <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>Team Kanban
-      </a>
-    </header>
-
-    <aside class="sidebar" aria-label="Main navigation">
-      <a class="brand" href="{{ url_for('dashboard.home') }}">
-        <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>Team Kanban
-      </a>
-      <nav class="nav">
-        <a href="{{ url_for('dashboard.home') }}" {% if ep == 'dashboard.home' %}class="active" aria-current="page"{% endif %}>
-          {{ icon('dashboard') }}<span class="nav-label">Dashboard</span></a>
-        <a href="{{ url_for('boards.list_boards') }}"
-           {% if ep.startswith('stages.') or (ep.startswith('boards.') and 'invitation' not in ep) or ep.startswith('tasks.') %}class="active" aria-current="page"{% endif %}>
-          {{ icon('boards') }}<span class="nav-label">Boards</span></a>
-        <a href="{{ url_for('notifications.inbox') }}" {% if ep.startswith('notifications.') %}class="active" aria-current="page"{% endif %}>
-          {{ icon('bell') }}<span class="nav-label">Notifications</span>
-          {%- if unread_notification_count %}<span class="nav-count" data-count="notifications">{{ unread_notification_count }}</span>{% endif %}</a>
-        <a href="{{ url_for('boards.my_invitations') }}" {% if ep == 'boards.my_invitations' %}class="active" aria-current="page"{% endif %}>
-          {{ icon('mail') }}<span class="nav-label">Invitations</span>
-          {%- if pending_invitation_count %}<span class="nav-count" data-count="invitations">{{ pending_invitation_count }}</span>{% endif %}</a>
+      <nav class="nav" aria-label="Main">
+        <a href="{{ url_for('dashboard.home') }}" {% if ep == 'dashboard.home' %}aria-current="page"{% endif %}>
+          {{ icon('home') }}Dashboard</a>
+        <a href="{{ url_for('boards.list_boards') }}" {% if in_boards and not current_board_id %}aria-current="page"{% elif in_boards %}aria-current="true"{% endif %}>
+          {{ icon('board') }}Boards</a>
+        <a href="{{ url_for('notifications.inbox') }}" {% if ep.startswith('notifications.') %}aria-current="page"{% endif %}>
+          {{ icon('bell') }}Notifications
+          {%- if unread_notification_count %}<span class="count" data-count="notifications">{{ unread_notification_count }}</span>{% endif %}</a>
+        <a href="{{ url_for('boards.my_invitations') }}" {% if ep == 'boards.my_invitations' %}aria-current="page"{% endif %}>
+          {{ icon('mail') }}Invitations
+          {%- if pending_invitation_count %}<span class="count" data-count="invitations">{{ pending_invitation_count }}</span>{% endif %}</a>
         {% if session.get('system_role') == 'admin' %}
-          <p class="nav-section">Administration</p>
-          <a href="{{ url_for('admin.users') }}" {% if ep.startswith('admin.') %}class="active" aria-current="page"{% endif %}>
-            {{ icon('shield') }}<span class="nav-label">Admin</span></a>
+          <a href="{{ url_for('admin.users') }}" {% if ep.startswith('admin.') %}aria-current="page"{% endif %}>
+            {{ icon('shield') }}Admin</a>
         {% endif %}
-        <p class="nav-section">Support</p>
-        <a href="{{ url_for('help.faq') }}" {% if ep == 'help.faq' %}class="active" aria-current="page"{% endif %}>
-          {{ icon('help') }}<span class="nav-label">FAQ</span></a>
+        <a href="{{ url_for('help.faq') }}" {% if ep == 'help.faq' %}aria-current="page"{% endif %}>
+          {{ icon('help') }}FAQ</a>
       </nav>
 
-      <div class="sidebar-foot">
-        <div class="me">
-          <a class="me-link" href="{{ url_for('auth.profile') }}" title="Your profile">
-            {{ avatar(session.get('user_name'), size='md') }}
-            <span class="me-text">
-              <span class="me-name user-name">{{ session.get('user_name') }}</span>
-              <span class="me-role">{{ 'Administrator' if session.get('system_role') == 'admin' else 'Profile' }}</span>
-            </span>
-          </a>
-          <form method="post" action="{{ url_for('auth.logout') }}">
-            <button class="icon-btn" type="submit" aria-label="Log out" title="Log out">{{ icon('logout') }}</button>
-          </form>
-        </div>
+      {% if sidebar_boards %}
+        <nav class="nav" aria-label="My boards">
+          <div class="nav-title">My boards</div>
+          {% for b in sidebar_boards %}
+            <a class="board-link" href="{{ url_for('stages.show_board', board_id=b.board_id) }}"
+               {% if current_board_id == b.board_id %}aria-current="page"{% endif %}><span class="dot"></span><span>{{ b.name }}</span></a>
+          {% endfor %}
+        </nav>
+      {% endif %}
+
+      <div class="side-foot">
+        <details class="usermenu">
+          <summary>{{ avatar(session.get('user_name')) }}<span class="who-name user-name">{{ session.get('user_name') }}</span>{{ icon('updown', 'push') }}</summary>
+          <div class="pop">
+            <a class="opt" href="{{ url_for('auth.profile') }}">{{ icon('user') }}Profile</a>
+            <form method="post" action="{{ url_for('auth.logout') }}">
+              <button class="opt" type="submit">{{ icon('out') }}Log out</button>
+            </form>
+          </div>
+        </details>
       </div>
     </aside>
-    <label for="nav-toggle" class="scrim" aria-hidden="true"></label>
 
-    <div class="main">
-      <main class="content{% block content_class %}{% endblock %}">
-        {{ flashes() }}
-        {% block content %}{% endblock %}
-      </main>
-    </div>
-  </div>
-{% else %}
-  {# ---------------- signed out: simple top bar ---------------- #}
-  <div class="public">
-    <header class="public-bar">
-      <a class="brand" href="{{ url_for('dashboard.home') }}">
-        <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>Team Kanban
-      </a>
-      <nav class="public-links">
-        <a class="btn btn-ghost" href="{{ url_for('help.faq') }}">FAQ</a>
-        {% if ep != 'auth.login' %}<a class="btn btn-ghost" href="{{ url_for('auth.login') }}">Log in</a>{% endif %}
-        {% if ep != 'auth.register' %}<a class="btn btn-primary" href="{{ url_for('auth.register') }}">Create account</a>{% endif %}
-      </nav>
-    </header>
-    <main class="public-main">
+    <main class="main{% block main_class %}{% endblock %}">
+      <div class="mbar">
+        <a class="brand" href="{{ url_for('dashboard.home') }}">{{ brand_mark() }}Team Kanban</a>
+        <a class="push" href="{{ url_for('auth.profile') }}" aria-label="Profile" style="padding: 10px">{{ avatar(session.get('user_name')) }}</a>
+      </div>
+      {% block page_head %}{% endblock %}
       {{ flashes() }}
-      {% block public_content %}{{ self.content() }}{% endblock %}
+      {% block body %}
+        <div class="content">
+          {% block content %}{% endblock %}
+        </div>
+      {% endblock %}
     </main>
   </div>
+
+  <nav class="tabbar" aria-label="Main">
+    <a href="{{ url_for('dashboard.home') }}" {% if ep == 'dashboard.home' %}aria-current="page"{% endif %}>{{ icon('home') }}Dashboard</a>
+    <a href="{{ url_for('boards.list_boards') }}" {% if in_boards %}aria-current="page"{% endif %}>{{ icon('board') }}Boards</a>
+    <a href="{{ url_for('notifications.inbox') }}" {% if ep.startswith('notifications.') %}aria-current="page"{% endif %}>{{ icon('bell') }}Notifications</a>
+    <a href="{{ url_for('boards.my_invitations') }}" {% if ep == 'boards.my_invitations' %}aria-current="page"{% endif %}>{{ icon('mail') }}Invitations</a>
+    <a href="{{ url_for('auth.profile') }}" {% if ep == 'auth.profile' %}aria-current="page"{% endif %}>{{ icon('user') }}Profile</a>
+  </nav>
+{% else %}
+  <div class="pub">
+    {% block public_page %}
+      <header class="pub-nav">
+        <a class="brand" href="{{ url_for('dashboard.home') }}">{{ brand_mark() }}Team Kanban</a>
+        <nav aria-label="Main">
+          <a href="{{ url_for('help.faq') }}">FAQ</a>
+          {% if ep != 'auth.login' %}<a href="{{ url_for('auth.login') }}">Log in</a>{% endif %}
+          {% if ep != 'auth.register' %}<a class="btn pill-light" href="{{ url_for('auth.register') }}">Create account</a>{% endif %}
+        </nav>
+      </header>
+      <main class="pub-page">
+        {{ flashes() }}
+        {% block public_content %}{{ self.content() }}{% endblock %}
+      </main>
+    {% endblock %}
+  </div>
 {% endif %}
+</div>
 
 {% block scripts %}{% endblock %}
 </body>

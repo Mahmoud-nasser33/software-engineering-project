@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{# Log in, register and password reset: the silk picture on the left, the form card on the right. #}
+{% from "_macros.html" import icon, brand_mark, flashes %}
+{% block public_page %}
+  <div class="pub-auth">
+    <section class="pub-auth-side">
+      <a class="brand" href="{{ url_for('dashboard.home') }}">{{ brand_mark() }}Team Kanban</a>
+      <div>
+        <h1 class="pub-h">Finish work before<br>you start more.</h1>
+        <p class="lead">Every stage holds only as many tasks as your team agreed to.</p>
+        <ul class="stones">
+          <li><span class="stone s-blue">{{ icon('board') }}</span>Plan</li>
+          <li><span class="stone s-teal">{{ icon('gauge') }}</span>Limit</li>
+          <li><span class="stone s-red">{{ icon('ban') }}</span>Unblock</li>
+          <li><span class="stone s-amber">{{ icon('at') }}</span>Mention</li>
+          <li><span class="stone s-green">{{ icon('csv') }}</span>Export</li>
+        </ul>
+      </div>
+    </section>
+    <main class="pub-auth-main">
+      <section class="auth-card">
+        {{ flashes() }}
+        {% block auth_card %}{% endblock %}
+      </section>
+      <p class="auth-links small muted"><a href="{{ url_for('help.faq') }}">FAQ</a></p>
+    </main>
+  </div>
+{% endblock %}

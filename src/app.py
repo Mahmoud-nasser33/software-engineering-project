@@ -100,6 +100,19 @@ def create_app(config_name=None, overrides=None):
             app.logger.exception("Could not count unread notifications")
             return {}
 
+    @app.context_processor
+    def sidebar_boards():
+        """The "My boards" list in the sidebar: the user's active boards, at most eight."""
+        if "user_id" not in session:
+            return {}
+        from models.board import Board
+        try:
+            boards = [b for b in Board.forUser(session["user_id"]) if not b.is_archived]
+            return {"sidebar_boards": boards[:8]}
+        except Exception:  # the sidebar must never break a page
+            app.logger.exception("Could not list the sidebar boards")
+            return {}
+
     @app.errorhandler(403)
     def forbidden(_error):
         return render_template("errors/403.html"), 403

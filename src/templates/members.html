@@ -3,9 +3,12 @@
 {# Members tab (FR-06 invitations, FR-07 member management). Owner sees the controls; everyone sees the list. #}
 {% block title %}Members · {{ board.name }} · Team Kanban{% endblock %}
 
-{% block content %}
+{% block page_head %}
   {% set active_tab = "members" %}
   {% include "_board_header.html" %}
+{% endblock %}
+
+{% block content %}
   {% set is_owner = membership.role == 'owner' %}
   {% set role_names = {'owner': 'Board Owner', 'member': 'Team Member', 'viewer': 'Viewer'} %}
 
@@ -15,7 +18,7 @@
         <h2 id="members-title">Members ({{ members | length }})</h2>
         <p>Team Members can add and move tasks. Viewers can only read the board.</p>
       </div>
-      <div class="card members-card">
+      <div class="panel members-card">
         <ul class="rows member-list">
           {% for m in members %}
             <li class="member-row">
@@ -28,17 +31,17 @@
                 <div class="row-actions">
                   <form method="post" class="inline-form member-role-form"
                         action="{{ url_for('boards.change_member_role', board_id=board.board_id, user_id=m.user_id) }}">
-                    <label class="sr-only" for="role-{{ m.user_id }}">Role of {{ m.name }}</label>
+                    <label class="vh" for="role-{{ m.user_id }}">Role of {{ m.name }}</label>
                     <select id="role-{{ m.user_id }}" name="role">
                       <option value="member" {% if m.role == 'member' %}selected{% endif %}>Team Member</option>
                       <option value="viewer" {% if m.role == 'viewer' %}selected{% endif %}>Viewer</option>
                     </select>
-                    <button class="btn btn-sm btn-secondary" type="submit">Save</button>
+                    <button class="btn sm" type="submit">Save</button>
                   </form>
                   <form method="post" data-confirm="Remove {{ m.name }} from this board? Their tasks become unassigned."
                         onsubmit="return confirm(this.dataset.confirm);"
                         action="{{ url_for('boards.remove_member', board_id=board.board_id, user_id=m.user_id) }}">
-                    <button class="btn btn-sm btn-danger" type="submit">Remove</button>
+                    <button class="btn sm danger" type="submit">Remove</button>
                   </form>
                 </div>
               {% else %}
@@ -56,8 +59,8 @@
           <h2 id="invite-title">Invite someone</h2>
           <p>The person must already have an account. The invitation expires after 7 days.</p>
         </div>
-        <div class="card">
-          <form method="post" class="card-body row invite-form" action="{{ url_for('boards.invite_member', board_id=board.board_id) }}">
+        <div class="panel">
+          <form method="post" class="panel-body row invite-form" action="{{ url_for('boards.invite_member', board_id=board.board_id) }}">
             <div class="grow">
               <label for="invite-email">Email address</label>
               <input id="invite-email" name="email" type="email" required placeholder="name@example.com">
@@ -69,11 +72,11 @@
                 <option value="viewer">Viewer</option>
               </select>
             </div>
-            <button class="btn btn-primary" type="submit">Send invitation</button>
+            <button class="btn primary" type="submit">Send invitation</button>
           </form>
 
           {% if invitations %}
-            <div class="card-head" style="border-top: 1px solid var(--line)"><h3>Waiting for an answer</h3></div>
+            <div class="panel-head" style="border-top: 1px solid var(--line)"><h3>Waiting for an answer</h3></div>
             <ul class="rows member-list">
               {% for inv in invitations %}
                 <li class="member-row">
@@ -84,7 +87,7 @@
                   </div>
                   <form method="post"
                         action="{{ url_for('boards.cancel_invitation', board_id=board.board_id, invitation_id=inv.invitation_id) }}">
-                    <button class="btn btn-sm btn-secondary" type="submit">Cancel</button>
+                    <button class="btn sm" type="submit">Cancel</button>
                   </form>
                 </li>
               {% endfor %}
@@ -100,8 +103,8 @@
           <h2 id="transfer-title">Transfer ownership</h2>
           <p>The new owner takes over the board settings. You become a Team Member.</p>
         </div>
-        <div class="card">
-          <form method="post" class="card-body row invite-form" data-confirm="Transfer ownership of this board?"
+        <div class="panel">
+          <form method="post" class="panel-body row invite-form" data-confirm="Transfer ownership of this board?"
                 onsubmit="return confirm(this.dataset.confirm);"
                 action="{{ url_for('boards.transfer_ownership', board_id=board.board_id) }}">
             <div class="grow">
@@ -112,7 +115,7 @@
                 {% endfor %}
               </select>
             </div>
-            <button class="btn btn-secondary" type="submit">Transfer ownership</button>
+            <button class="btn" type="submit">Transfer ownership</button>
           </form>
         </div>
       </section>
@@ -123,18 +126,18 @@
         <h2 id="leave-title">Leave this board</h2>
         <p>Your tasks on this board become unassigned.</p>
       </div>
-      <div class="card danger-card">
+      <div class="panel danger-card">
         <div class="danger-row">
           {% if is_owner %}
             <div><b>You are the Board Owner</b>
               <p>Transfer ownership to another member before you can leave.</p></div>
-            <button class="btn btn-danger" type="button" disabled>Leave board</button>
+            <button class="btn danger" type="button" disabled>Leave board</button>
           {% else %}
             <div><b>Leave “{{ board.name }}”</b>
               <p>You can only come back with a new invitation.</p></div>
             <form method="post" data-confirm="Leave “{{ board.name }}”?" onsubmit="return confirm(this.dataset.confirm);"
                   action="{{ url_for('boards.leave_board', board_id=board.board_id) }}">
-              <button class="btn btn-danger" type="submit">Leave board</button>
+              <button class="btn danger" type="submit">Leave board</button>
             </form>
           {% endif %}
         </div>

@@ -3,6 +3,8 @@
 {# FR-22: the logged-in user's notifications, unread first. #}
 {% block title %}Notifications · Team Kanban{% endblock %}
 
+{% block main_class %} narrow-page{% endblock %}
+
 {% block content %}
   <header class="page-head">
     <div class="page-head-text">
@@ -11,13 +13,13 @@
     </div>
     {% if notifications|selectattr('is_read', 'equalto', 0)|list %}
       <form method="post" action="{{ url_for('notifications.read_all') }}" class="page-actions">
-        <button class="btn btn-secondary" type="submit">{{ icon('check') }}Mark all as read</button>
+        <button class="btn" type="submit">{{ icon('check') }}Mark all as read</button>
       </form>
     {% endif %}
   </header>
 
   {% if notifications %}
-    <section class="card">
+    <section class="panel">
       <ul class="rows member-list">
         {% for n in notifications %}
           <li class="member-row{% if not n.is_read %} is-unread{% endif %}">
@@ -25,17 +27,17 @@
             {{ avatar(n.actor_name or 'Someone', size='md') }}
             <div class="row-main member-who">
               <div class="row-title">{{ n.actor_name or 'Someone' }} {{ n.message }}</div>
-              <div class="row-sub">{% if not n.is_read %}<span class="sr-only">Unread · </span>{% endif %}{{ n.board_name or '' }} · {{ n.created_at|string|truncate(16, True, '') }} UTC</div>
+              <div class="row-sub">{% if not n.is_read %}<span class="vh">Unread · </span>{% endif %}{{ n.board_name or '' }} · {{ n.created_at|string|truncate(16, True, '') }} UTC</div>
             </div>
             <form method="post" action="{{ url_for('notifications.open_notification', notification_id=n.notification_id) }}">
-              <button class="btn btn-sm {{ 'btn-primary' if not n.is_read else 'btn-secondary' }}" type="submit">Open</button>
+              <button class="btn sm {{ 'btn-primary' if not n.is_read else 'btn-secondary' }}" type="submit">Open</button>
             </form>
           </li>
         {% endfor %}
       </ul>
     </section>
   {% else %}
-    <section class="card empty">
+    <section class="panel empty">
       <span class="empty-icon">{{ icon('bell') }}</span>
       <h2>You're all caught up</h2>
       <p>No notifications yet. You are told here when someone assigns you a task,

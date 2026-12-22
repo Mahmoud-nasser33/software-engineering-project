@@ -210,4 +210,4 @@ def test_stylesheet_keeps_the_filter_bar_layout():
     css_path = os.path.join(os.path.dirname(__file__), os.pardir, "src", "static", "css", "style.css")
     with open(css_path, encoding="utf-8") as f:
         css = f.read()
-    assert ".toolbar {" in css and ".filter-summary" in css
+    assert ".filters {" in css and ".filter-summary" in css

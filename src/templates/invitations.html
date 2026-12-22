@@ -3,6 +3,8 @@
 {# FR-06: the invitations the logged-in user can accept or decline. #}
 {% block title %}Invitations · Team Kanban{% endblock %}
 
+{% block main_class %} narrow-page{% endblock %}
+
 {% block content %}
   <header class="page-head">
     <div class="page-head-text">
@@ -12,7 +14,7 @@
   </header>
 
   {% if invitations %}
-    <section class="card">
+    <section class="panel">
       <ul class="rows member-list">
         {% for inv in invitations %}
           <li class="member-row">
@@ -24,10 +26,10 @@
             </div>
             <div class="row-actions">
               <form method="post" action="{{ url_for('boards.decline_invitation', invitation_id=inv.invitation_id) }}">
-                <button class="btn btn-secondary" type="submit">Decline</button>
+                <button class="btn" type="submit">Decline</button>
               </form>
               <form method="post" action="{{ url_for('boards.accept_invitation', invitation_id=inv.invitation_id) }}">
-                <button class="btn btn-primary" type="submit">Accept</button>
+                <button class="btn primary" type="submit">Accept</button>
               </form>
             </div>
           </li>
@@ -35,7 +37,7 @@
       </ul>
     </section>
   {% else %}
-    <section class="card empty">
+    <section class="panel empty">
       <span class="empty-icon">{{ icon('mail') }}</span>
       <h2>No invitations</h2>
       <p>You have no pending invitations.</p>
