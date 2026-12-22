@@ -171,3 +171,14 @@ def test_edit_form_redirects_back_to_the_panel(client, board):
     assert response.status_code == 302
     assert response.headers["Location"].endswith(f"/tasks/{board['task']}")
     assert row(board["task"])["title"] == "Final report"
+
+
+def test_pages_have_what_the_task_window_needs(client, board):
+    """task_window.js opens a card's link and shows .task-layout from the task page in a window."""
+    login(client, board["owner"])
+    task_url = f"/tasks/{board['task']}"
+    board_page = client.get(f"/boards/{board['id']}").data.decode()
+    assert "js/task_window.js" in board_page and "js/mentions.js" in board_page
+    assert f'class="card-title" href="{task_url}"' in board_page
+    task_page = client.get(task_url).data.decode()
+    assert 'class="task-layout' in task_page and 'id="task-title"' in task_page
