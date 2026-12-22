@@ -308,10 +308,13 @@ select.input { appearance: none; padding-right: 32px; background: var(--surface)
 .tk:has(> .app) { background:
    radial-gradient(600px 400px at 0% 0%, rgba(56, 168, 206, .20), transparent 70%),
    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"), #0e1a1f; background-size: auto, 220px 220px, auto; }
-/* Reading size: the logged-in app is drawn larger as a whole, so text, buttons and rows keep their proportions.
+/* Reading size: the logged-in app is scaled as a whole, so text, buttons and rows keep their proportions.
    Anything measured in vh inside .app is divided by the same number. */
-.tk { --scale: 1.15; }
-@media (min-width: 1700px) { .tk { --scale: 1.2; } }
+.tk { --scale: 1; }
+@media (min-width: 1800px) { .tk { --scale: 1.1; } }
+@media (min-width: 2000px) { .tk { --scale: 1.2; } }
+/* Windows display scaling (125% and up) already enlarges everything */
+@media (max-width: 1799px) and (min-resolution: 1.2dppx) { .tk { --scale: .9; } }
 @media (max-width: 760px) { .tk { --scale: 1; } }
 .app { zoom: var(--scale); min-height: calc(100vh / var(--scale)); grid-template-columns: 248px minmax(0, 1fr); }
 .side { position: sticky; top: 0; align-self: start; height: calc(100vh / var(--scale)); background: transparent; padding: 18px 12px 14px 14px; gap: var(--s5); overflow-y: auto; scrollbar-width: none; }
